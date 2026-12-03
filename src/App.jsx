@@ -1,85 +1,62 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import './App.css'
 import { Toaster } from 'react-hot-toast'
-import { AuthProvider } from './context/AuthContext'
-import ProtectedRoute from './components/ProtectedRoute'
+import { ProtectedRoute } from './utils/protected'
 import Navbar from './components/Navbar'
-
 import Home from './pages/Home'
-import Login from './pages/auth/Login'
-import Register from './pages/auth/Register'
-import MyTheatres from './pages/theatre-owner/MyTheatres'
-import TheatreForm from './pages/theatre-owner/TheatreForm'
-import Screens from './pages/theatre-owner/Screens'
-import Seats from './pages/theatre-owner/Seats'
-import AdminTheatres from './pages/admin/AdminTheatres'
-import AdminScreens from './pages/admin/AdminScreens'
+import Login from './pages/Login'
+import TheatreDashboard from './components/theatreOwner/TheatreDashboard'
+import TheatreOwnerMain from './components/theatreOwner/TheatreOwnerMain'
+import AddTheatre from './components/commonComponent/AddTheatre'
+import AddScreen from './components/commonComponent/AddScreen'
+import ViewTheatre from './components/commonComponent/ViewTheatre'
+import ViewScreen from './components/commonComponent/ViewScreen'
+import AddSeat from './components/commonComponent/AddSeat'
 
-const Unauthorized = () => (
-  <div className="auth-container">
-    <div className="auth-card" style={{ textAlign: 'center' }}>
-      <div style={{ fontSize: '3rem' }}>🚫</div>
-      <h2>Access Denied</h2>
-      <p>You don&apos;t have permission to view this page.</p>
-      <a href="/" className="btn-primary" style={{ display: 'inline-block', marginTop: '1rem' }}>Go Home</a>
-    </div>
-  </div>
-)
+const AppShell = () => {
+  const { pathname } = useLocation()
+  const isPanelRoute = pathname.startsWith('/theatre') || pathname.startsWith('/admin')
+
+  return (
+    <>
+      {!isPanelRoute && <Navbar />}
+      <Toaster position="top-center" />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+
+
+
+        {/* Theatre routes */}
+        <Route
+          path="/theatre"
+          element={
+            <ProtectedRoute allowedRoles={["TheatreOwner"]}>
+              <TheatreOwnerMain />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<TheatreDashboard />} />
+          <Route path="addTheatre" element={<AddTheatre />} />
+          <Route path="addScreens" element={<AddScreen />} />
+          <Route path="viewTheatre" element={<ViewTheatre />} />
+          <Route path="viewScreen" element={<ViewScreen />} />
+          <Route path="addSeats" element={<AddSeat />} />
+        </Route>
+
+
+
+      </Routes>
+    </>
+  )
+}
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/unauthorized" element={<Unauthorized />} />
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
 
-          {/* Theatre Owner Routes */}
-          <Route path="/owner/theatres" element={
-            <ProtectedRoute allowedRoles={['TheatreOwner']}>
-              <MyTheatres />
-            </ProtectedRoute>
-          } />
-          <Route path="/owner/theatres/add" element={
-            <ProtectedRoute allowedRoles={['TheatreOwner']}>
-              <TheatreForm />
-            </ProtectedRoute>
-          } />
-          <Route path="/owner/theatres/edit/:id" element={
-            <ProtectedRoute allowedRoles={['TheatreOwner']}>
-              <TheatreForm />
-            </ProtectedRoute>
-          } />
-          <Route path="/owner/theatres/:theatreId/screens" element={
-            <ProtectedRoute allowedRoles={['TheatreOwner']}>
-              <Screens />
-            </ProtectedRoute>
-          } />
-          <Route path="/owner/screens/:screenId/seats" element={
-            <ProtectedRoute allowedRoles={['TheatreOwner']}>
-              <Seats />
-            </ProtectedRoute>
-          } />
-
-          {/* Super Admin Routes */}
-          <Route path="/admin/theatres" element={
-            <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-              <AdminTheatres />
-            </ProtectedRoute>
-          } />
-          <Route path="/admin/theatres/:theatreId/screens" element={
-            <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-              <AdminScreens />
-            </ProtectedRoute>
-          } />
-
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <Toaster position="top-right" />
-      </BrowserRouter>
-    </AuthProvider>
   )
 }
 

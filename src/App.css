@@ -1,0 +1,47 @@
+/* ============================================================
+   CineBook — Global Theme Configuration
+   Only theme variables and truly global base styles live here.
+   All component styling uses Tailwind utilities + these vars.
+   ============================================================ */
+
+:root {
+  /* Backgrounds */
+  --color-primary-bg: #101827;
+  --color-secondary-bg: #1B2638;
+  --color-card-bg: #263449;
+  --color-header-bg: #0B1220;
+
+  /* Accents */
+  --color-primary: #3B82F6;
+  --color-secondary: #8B5CF6;
+
+  /* Text */
+  --color-text: #F8FAFC;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted: #64748B;
+
+  /* Borders */
+  --color-border: #334155;
+
+  /* Status */
+  --color-success: #22C55E;
+  --color-error: #EF4444;
+  --color-warning: #F59E0B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--color-primary-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
