@@ -23,6 +23,7 @@ import ViewMovies from './components/commonComponent/ViewMovies'
 import AddShow from './components/commonComponent/AddShow'
 import ViewShows from './components/commonComponent/ViewShows'
 import Register from './components/commonComponent/Register'
+import NotFound from './pages/NotFound'
 
 const AppShell = () => {
   const { pathname } = useLocation()
@@ -60,6 +61,7 @@ const AppShell = () => {
           <Route path="movies" element={<ViewMovies />} />
           <Route path="addShow" element={<AddShow />} />
           <Route path="viewShows" element={<ViewShows />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
 
@@ -87,7 +89,11 @@ const AppShell = () => {
           <Route path="addMovie" element={<AddMovie />} />
           <Route path="addShow" element={<AddShow />} />
           <Route path="viewShows" element={<ViewShows />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
+
+        {/* Catch-all */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   )

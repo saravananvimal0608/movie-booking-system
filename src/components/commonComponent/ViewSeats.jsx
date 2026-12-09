@@ -190,7 +190,7 @@ const ViewSeats = () => {
 
     return (
         <div className="p-6">
-            <Title title="View Seats" subtitle="Select a theatre and screen to manage seats"  />
+            <Title title="View Seats" subtitle="Select a theatre and screen to manage seats" />
 
             {/* Step 1 — Theatre grid */}
             <TheatreGrid
@@ -222,7 +222,7 @@ const ViewSeats = () => {
                                         className="flex items-center justify-between px-4 py-3 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] hover:border-[var(--color-primary)] transition-colors cursor-pointer text-left">
                                         <div>
                                             <p className="text-sm font-semibold text-[var(--color-text)] m-0">{s.screenName}</p>
-                                           
+
                                         </div>
                                         <span className="text-xs font-bold text-[var(--color-primary)] bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full flex items-center gap-1">
                                             <MdTv /> {s.totalSeats} seats
