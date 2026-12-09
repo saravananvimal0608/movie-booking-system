@@ -4,8 +4,10 @@ import toast from "react-hot-toast";
 import { MdLocationOn, MdClose } from "react-icons/md";
 import { State, City } from "country-state-city";
 import { commonApi } from "../../common/instance";
+import { getRole } from "../../common/getRole";
 import { getCoordinatesFromAddress } from "../../utils/geocoding";
 import Title from "./Title";
+import Dropdown from "./Dropdown";
 
 const FACILITY_OPTIONS = [
   "Parking",
@@ -14,6 +16,12 @@ const FACILITY_OPTIONS = [
   "IMAX",
   "Recliner Seats",
   "Wheelchair Access",
+];
+
+const STATUS_OPTIONS = [
+  { label: "Active", value: "ACTIVE" },
+  { label: "Pending", value: "PENDING" },
+  { label: "Inactive", value: "INACTIVE" },
 ];
 
 // ---- Data from the npm package (computed once) ----
@@ -38,11 +46,11 @@ const AutoComplete = ({ id, name, value, options, placeholder, className, onChan
   const q = value.trim().toLowerCase();
   const suggestions = q
     ? [
-        ...options.filter((o) => o.toLowerCase().startsWith(q)),
-        ...options.filter((o) => !o.toLowerCase().startsWith(q) && o.toLowerCase().includes(q)),
-      ]
-        .filter((o) => o.toLowerCase() !== q)
-        .slice(0, 8)
+      ...options.filter((o) => o.toLowerCase().startsWith(q)),
+      ...options.filter((o) => !o.toLowerCase().startsWith(q) && o.toLowerCase().includes(q)),
+    ]
+      .filter((o) => o.toLowerCase() !== q)
+      .slice(0, 8)
     : [];
 
   const pick = (option) => {
@@ -105,6 +113,10 @@ const AddTheatre = () => {
   const [facilities, setFacilities] = useState([]);
   const [images, setImages] = useState([]);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [owners, setOwners] = useState([]);
+  const [ownerId, setOwnerId] = useState("");
+  const [status, setStatus] = useState("ACTIVE");
+  const isSuperAdmin = getRole() === "SUPER_ADMIN";
   const lastFetchedAddress = useRef("");
 
   // image preview urls
@@ -112,6 +124,14 @@ const AddTheatre = () => {
   useEffect(() => {
     return () => previews.forEach((url) => URL.revokeObjectURL(url));
   }, [previews]);
+
+  // SUPER_ADMIN must pick which theatre owner this theatre belongs to
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    commonApi({ endpoint: "user/theatreOwners" })
+      .then((res) => setOwners(res?.data?.data || []))
+      .catch(() => setOwners([]));
+  }, [isSuperAdmin]);
 
   // city suggestions narrow to the selected state if it matches exactly
   const cityOptions = useMemo(() => {
@@ -145,7 +165,11 @@ const AddTheatre = () => {
           latitude: coords.latitude,
           longitude: coords.longitude,
         }));
-        toast.success("Location detected automatically");
+        // toast.success(
+        //   coords.precision === "address"
+        //     ? "Location detected automatically"
+        //     : `Approximate location detected (${coords.precision} level) — verify on map`
+        // );
       } else {
         toast.error("Could not detect coordinates for this address");
       }
@@ -196,6 +220,10 @@ const AddTheatre = () => {
       toast.error("Location not detected yet — please check the address fields");
       return;
     }
+    if (isSuperAdmin && !ownerId) {
+      toast.error("Please select a Theatre Owner");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("theatreName", form.theatreName);
@@ -215,6 +243,10 @@ const AddTheatre = () => {
       JSON.stringify({ latitude: Number(form.latitude), longitude: Number(form.longitude) })
     );
     formData.append("facilities", JSON.stringify(facilities));
+    if (isSuperAdmin) {
+      formData.append("ownerId", ownerId);
+      formData.append("status", status);
+    }
     images.forEach((file) => formData.append("images", file));
 
     setLoading(true);
@@ -222,7 +254,8 @@ const AddTheatre = () => {
       const res = await commonApi({ method: "POST", endpoint: "theatre/add", data: formData });
       if (res.data.success) {
         toast.success("Theatre added successfully");
-        navigate("/theatre");
+        window.dispatchEvent(new Event("theatre:updated"));
+        navigate(isSuperAdmin ? "/admin/theatres" : "/theatre");
       }
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to add theatre");
@@ -248,7 +281,24 @@ const AddTheatre = () => {
         className="max-w-7xl bg-[var(--color-secondary-bg)] border border-[var(--color-border)] rounded-xl p-6 md:p-8"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="md:col-span-2">
+          {isSuperAdmin && (
+            <div >
+              <label className={labelClass}>Theatre Owner *</label>
+              <Dropdown
+                value={ownerId}
+                onChange={setOwnerId}
+                options={owners.map((o) => ({
+                  label: `${o.firstName} ${o.lastName} — ${o.email}`,
+                  value: o._id,
+                }))}
+                placeholder={owners.length ? "Select theatre owner" : "No theatre owners found"}
+              />
+            </div>
+          )}
+
+
+
+          <div >
             <label htmlFor="theatreName" className={labelClass}>Theatre Name *</label>
             <input
               id="theatreName"
@@ -343,6 +393,18 @@ const AddTheatre = () => {
             />
           </div>
 
+          {isSuperAdmin && (
+            <div >
+              <label className={labelClass}>Status *</label>
+              <Dropdown
+                value={status}
+                onChange={setStatus}
+                options={STATUS_OPTIONS}
+                placeholder="Select status"
+              />
+            </div>
+          )}
+
           {geoLoading ? (
             <p className="md:col-span-2 m-0 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
               <MdLocationOn className="animate-pulse" /> Detecting location from address...
@@ -355,7 +417,18 @@ const AddTheatre = () => {
         </div>
 
         <div className="mt-6">
-          <span className={labelClass}>Facilities *</span>
+          <div className="flex items-center gap-3 mb-1.5">
+            <span className={`${labelClass} mb-0`}>Facilities * <span className="font-normal text-[var(--color-text-muted)]">({facilities.length} selected)</span></span>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={facilities.length === FACILITY_OPTIONS.length}
+                onChange={() => setFacilities(facilities.length === FACILITY_OPTIONS.length ? [] : FACILITY_OPTIONS)}
+                className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer"
+              />
+              <span className="text-xs font-semibold text-[var(--color-text-secondary)]">Select All</span>
+            </label>
+          </div>
           <div className="flex flex-wrap gap-2.5">
             {FACILITY_OPTIONS.map((facility) => {
               const selected = facilities.includes(facility);
@@ -364,11 +437,10 @@ const AddTheatre = () => {
                   key={facility}
                   type="button"
                   onClick={() => toggleFacility(facility)}
-                  className={`px-4 py-2 rounded-full border text-sm font-medium cursor-pointer transition-all duration-200 ${
-                    selected
+                  className={`px-4 py-2 rounded-full border text-sm font-medium cursor-pointer transition-all duration-200 ${selected
                       ? "bg-[var(--color-primary)] border-[var(--color-primary)] text-white"
                       : "bg-transparent border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:text-[var(--color-text)]"
-                  }`}
+                    }`}
                 >
                   {facility}
                 </button>

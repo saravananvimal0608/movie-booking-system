@@ -3,6 +3,7 @@ import { commonApi } from "../../common/instance";
 import Title from "./Title";
 import TheatreGrid from "./TheatreGrid";
 import ConfirmModal from "./ConfirmModal";
+import Modal from "./Modal";
 import { MdEdit, MdDelete, MdClose } from "react-icons/md";
 import toast from "react-hot-toast";
 
@@ -40,6 +41,7 @@ const ViewTheatre = () => {
             await commonApi({ method: "PUT", endpoint: `theatre/update/${editTarget._id}`, data: formData, headers: { "Content-Type": "multipart/form-data" } });
             setEditTarget(null);
             refetchFn?.();
+            window.dispatchEvent(new Event("theatre:updated"));
             toast.success("Theatre updated successfully");
         } catch (error) {
             console.log(error);
@@ -52,6 +54,7 @@ const ViewTheatre = () => {
         try {
             await commonApi({ method: "DELETE", endpoint: `theatre/delete/${deleteTarget.id}` });
             deleteTarget.refetch();
+            window.dispatchEvent(new Event("theatre:updated"));
             toast.success("Theatre deleted successfully");
         } catch (error) {
             console.log(error);
@@ -92,7 +95,7 @@ const ViewTheatre = () => {
             )}
 
             {editTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                <Modal onClose={() => setEditTarget(null)}>
                     <div className="w-full max-w-md bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-2xl p-6 flex flex-col gap-4 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-[var(--color-text)] m-0">Edit Theatre</h2>
@@ -102,7 +105,18 @@ const ViewTheatre = () => {
                             <input value={form.theatreName} onChange={e => setForm(p => ({ ...p, theatreName: e.target.value }))} placeholder="Theatre Name" className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)]" />
                             <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Description" rows={2} className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)] resize-none" />
                             <div>
-                                <p className="text-xs text-[var(--color-text-secondary)] mb-1">Facilities</p>
+                                <div className="flex items-center gap-3 mb-1">
+                                    <p className="text-xs text-[var(--color-text-secondary)] m-0">Facilities</p>
+                                    <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.facilities.length === FACILITIES_OPTIONS.length}
+                                            onChange={() => setForm(p => ({ ...p, facilities: p.facilities.length === FACILITIES_OPTIONS.length ? [] : [...FACILITIES_OPTIONS] }))}
+                                            className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer"
+                                        />
+                                        <span className="text-xs font-semibold text-[var(--color-text-secondary)]">Select All</span>
+                                    </label>
+                                </div>
                                 <div className="flex flex-wrap gap-2">
                                     {FACILITIES_OPTIONS.map(f => (
                                         <button key={f} onClick={() => toggleFacility(f)} className={`text-xs px-3 py-1 rounded-full border cursor-pointer transition-colors ${form.facilities.includes(f) ? "bg-[var(--color-primary)] border-[var(--color-primary)] text-white" : "bg-transparent border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)]"}`}>{f}</button>
@@ -119,7 +133,7 @@ const ViewTheatre = () => {
                             <button onClick={handleUpdate} disabled={loading} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity cursor-pointer border-0 disabled:opacity-50">{loading ? "Saving..." : "Save Changes"}</button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

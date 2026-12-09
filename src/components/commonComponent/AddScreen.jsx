@@ -2,6 +2,7 @@ import { useState } from "react";
 import { commonApi } from "../../common/instance";
 import Title from "./Title";
 import TheatreGrid from "./TheatreGrid";
+import Modal from "./Modal";
 import { MdAdd, MdClose } from "react-icons/md";
 import toast from "react-hot-toast";
 
@@ -52,7 +53,7 @@ const AddScreen = () => {
             />
 
             {selectedTheatre && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                <Modal onClose={() => setSelectedTheatre(null)}>
                     <div className="w-full max-w-md bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-2xl p-6 flex flex-col gap-4 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <div>
@@ -72,7 +73,7 @@ const AddScreen = () => {
                             <button onClick={handleSubmit} disabled={loading} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity cursor-pointer border-0 disabled:opacity-50">{loading ? "Adding..." : "Add Screen"}</button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     );

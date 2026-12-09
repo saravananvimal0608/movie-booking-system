@@ -50,7 +50,7 @@ const SideBar = ({ role }) => {
         </div>
       </div>
 
-      <ul className="list-none m-0 p-0 flex-1 flex flex-col gap-1.5">
+      <ul className="list-none m-0 p-0 flex-1 flex flex-col gap-1.5 overflow-y-auto sidebar-scroll">
         {items.map((item) => {
           const Icon = item.icon;
           return (

@@ -13,6 +13,7 @@ export const ProtectedRoute = ({ children, allowedRoles }) => {
 
   const tokenExpDate = getTokenExpirationDate(token);
   const currentDate = new Date();
+  
 
   if (!tokenExpDate || tokenExpDate < currentDate) {
     localStorage.removeItem("token");

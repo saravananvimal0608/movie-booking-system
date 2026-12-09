@@ -5,10 +5,9 @@ import { MdLocalMovies } from "react-icons/md";
 import { getRole } from "../common/getRole";
 
 const navLinkClass = ({ isActive }) =>
-  `text-sm font-medium transition-colors duration-200 ${
-    isActive
-      ? "text-[var(--color-primary)]"
-      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
+  `text-sm font-medium transition-colors duration-200 ${isActive
+    ? "text-[var(--color-primary)]"
+    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
   }`;
 
 const Navbar = () => {
@@ -20,6 +19,9 @@ const Navbar = () => {
   const token = localStorage.getItem("token");
   const firstName = localStorage.getItem("firstName");
   const role = getRole();
+
+
+  
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -69,9 +71,8 @@ const Navbar = () => {
         </Link>
 
         <ul
-          className={`${
-            menuOpen ? "flex" : "hidden"
-          } absolute md:static top-16 left-0 right-0 flex-col md:flex-row md:flex items-stretch md:items-center gap-0 md:gap-7 list-none m-0 p-0 bg-[var(--color-header-bg)] md:bg-transparent border-b border-[var(--color-border)] md:border-0`}
+          className={`${menuOpen ? "flex" : "hidden"
+            } absolute md:static top-16 left-0 right-0 flex-col md:flex-row md:flex items-stretch md:items-center gap-0 md:gap-7 list-none m-0 p-0 bg-[var(--color-header-bg)] md:bg-transparent border-b border-[var(--color-border)] md:border-0`}
         >
           <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
             <NavLink to="/" end onClick={closeMenus} className={navLinkClass}>
@@ -86,7 +87,7 @@ const Navbar = () => {
           {token && (
             <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
               <NavLink to="/bookings" onClick={closeMenus} className={navLinkClass}>
-                My Bookings
+                Bookings
               </NavLink>
             </li>
           )}
@@ -94,6 +95,13 @@ const Navbar = () => {
             <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
               <NavLink to="/theatre" onClick={closeMenus} className={navLinkClass}>
                 Theatre
+              </NavLink>
+            </li>
+          )}
+          {role === "SUPER_ADMIN" && (
+            <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
+              <NavLink to="/admin" onClick={closeMenus} className={navLinkClass}>
+                Admin Dashboard
               </NavLink>
             </li>
           )}
@@ -139,6 +147,11 @@ const Navbar = () => {
                 {role === "TheatreOwner" && (
                   <Link to="/theatre" onClick={closeMenus} className={dropdownItemClass}>
                     Add Theatre
+                  </Link>
+                )}
+                {role === "SUPER_ADMIN" && (
+                  <Link to="/admin" onClick={closeMenus} className={dropdownItemClass}>
+                    Admin Dashboard
                   </Link>
                 )}
                 <button

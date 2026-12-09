@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { commonApi } from "../../common/instance";
 import Loader from "./Loader";
-import { MdLocalMovies, MdLocationOn, MdPerson } from "react-icons/md";
+import EmptyState from "./EmptyState";
+import Pagination from "./Pagination";
+import { MdLocalMovies, MdLocationOn, MdPerson, MdTheaters } from "react-icons/md";
 
 const statusStyle = {
-    APPROVED: "bg-green-500 text-white",
+    ACTIVE: "bg-green-500 text-white",
     PENDING: "bg-yellow-400 text-black",
-    REJECTED: "bg-red-500 text-white",
+    INACTIVE: "bg-red-500 text-white",
 };
 
-const TheatreGrid = ({ actions }) => {
+const TheatreGrid = ({ actions, perPage = 6 }) => {
     const [theatre, setTheatre] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
 
     const refetch = async () => {
         setLoading(true);
@@ -29,9 +32,24 @@ const TheatreGrid = ({ actions }) => {
 
     if (loading) return <Loader />;
 
+    if (theatre.length === 0) {
+        return (
+            <EmptyState
+                icon={MdTheaters}
+                title="No Theatres Found"
+                message="There are no theatres yet. Add a theatre to get started."
+            />
+        );
+    }
+
+    const totalPages = Math.max(1, Math.ceil(theatre.length / perPage));
+    const safePage = Math.min(page, totalPages);
+    const pageItems = theatre.slice((safePage - 1) * perPage, safePage * perPage);
+
     return (
+        <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {theatre.map((t) => (
+            {pageItems.map((t) => (
                 <div key={t._id} className="rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-card-bg)] hover:-translate-y-1 hover:shadow-2xl transition-all duration-200">
                     <div className="relative h-44">
                         {t.images?.[0]
@@ -65,6 +83,15 @@ const TheatreGrid = ({ actions }) => {
                     </div>
                 </div>
             ))}
+        </div>
+        <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            onChange={setPage}
+            total={theatre.length}
+            perPage={perPage}
+            className="rounded-xl border border-[var(--color-border)]"
+        />
         </div>
     );
 };

@@ -3,13 +3,18 @@ import { commonApi } from "../../common/instance";
 import Title from "./Title";
 import TheatreGrid from "./TheatreGrid";
 import ConfirmModal from "./ConfirmModal";
-import { MdClose, MdTv, MdEdit, MdDelete } from "react-icons/md";
+import { MdClose, MdTv, MdEdit, MdDelete, MdEventSeat } from "react-icons/md";
+import { useNavigate } from "react-router-dom";
 import Loader from "./Loader";
+import EmptyState from "./EmptyState";
+import Modal from "./Modal";
 import toast from "react-hot-toast";
+import { getRole } from "../../common/getRole";
 
 const defaultForm = { screenName: "", totalSeats: "", totalRows: "", totalColumns: "" };
 
 const ViewScreen = () => {
+    const navigate = useNavigate();
     const [selectedTheatre, setSelectedTheatre] = useState(null);
     const [screens, setScreens] = useState([]);
     const [loadingScreens, setLoadingScreens] = useState(false);
@@ -18,6 +23,7 @@ const ViewScreen = () => {
     const [loading, setLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [errorMessage, setErrorMessage] = useState('')
+    const role = getRole();
 
     const fetchScreens = async (t) => {
         setLoadingScreens(true);
@@ -93,7 +99,7 @@ const ViewScreen = () => {
 
             {/* Screens List Modal */}
             {selectedTheatre && !editTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                <Modal onClose={() => setSelectedTheatre(null)}>
                     <div className="w-full max-w-lg bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-2xl p-6 flex flex-col gap-4 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <div>
@@ -106,14 +112,14 @@ const ViewScreen = () => {
                         {loadingScreens ? (
                             <Loader size="sm" />
                         ) : screens.length === 0 ? (
-                            <p className="text-sm text-[var(--color-text-muted)] text-center py-4">No screens found for this theatre.</p>
+                            <EmptyState icon={MdTv} title="No Screens Found" message="This theatre doesn't have any screens yet." />
                         ) : (
                             <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1">
                                 {screens.map((s) => (
                                     <div key={s._id} className="flex items-center justify-between px-4 py-3 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)]">
                                         <div>
                                             <p className="text-sm font-semibold text-[var(--color-text)] m-0">{s.screenName}</p>
-                                            <p className="text-xs text-[var(--color-text-muted)] m-0">{s.totalRows} rows × {s.totalColumns} cols</p>
+
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-bold text-[var(--color-primary)] bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
@@ -121,6 +127,18 @@ const ViewScreen = () => {
                                             </span>
                                             <button onClick={() => openEdit(s)} className="p-1.5 rounded-lg bg-blue-500/10 text-[var(--color-primary)] border border-blue-500/30 hover:bg-blue-500/20 transition-colors cursor-pointer"><MdEdit /></button>
                                             <button onClick={() => setDeleteTarget(s._id)} className="p-1.5 rounded-lg bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 transition-colors cursor-pointer"><MdDelete /></button>
+                                            <button
+                                                onClick={() => {
+                                                    setSelectedTheatre(null);
+                                                    navigate(
+                                                        `${role === "SUPER_ADMIN" ? "/admin/viewSeats/" : "/theatre/viewSeats/"}${s._id}`
+                                                    );
+                                                }}
+                                                className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/30 hover:bg-purple-500/20 transition-colors cursor-pointer"
+                                                title="View Seat Layout"
+                                            >
+                                                <MdEventSeat />
+                                            </button>
                                         </div>
                                     </div>
                                 ))}
@@ -131,12 +149,12 @@ const ViewScreen = () => {
                             Close
                         </button>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* Edit Screen Modal */}
             {editTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                <Modal onClose={() => setEditTarget(null)}>
                     <div className="w-full max-w-md bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-2xl p-6 flex flex-col gap-4 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-[var(--color-text)] m-0">Edit Screen</h2>
@@ -145,10 +163,7 @@ const ViewScreen = () => {
                         <div className="flex flex-col gap-3">
                             <input name="screenName" value={form.screenName} onChange={handleChange} placeholder="Screen Name" className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)]" />
                             <input name="totalSeats" type="number" value={form.totalSeats} onChange={handleChange} placeholder="Total Seats" className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)]" />
-                            <div className="grid grid-cols-2 gap-3">
-                                <input name="totalRows" type="number" value={form.totalRows} onChange={handleChange} placeholder="Total Rows" className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)]" />
-                                <input name="totalColumns" type="number" value={form.totalColumns} onChange={handleChange} placeholder="Total Columns" className="w-full px-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] text-sm outline-none focus:border-[var(--color-primary)]" />
-                            </div>
+
                             {errorMessage && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-lg">{errorMessage}</p>}
                         </div>
                         <div className="flex gap-3">
@@ -156,7 +171,7 @@ const ViewScreen = () => {
                             <button onClick={handleUpdate} disabled={loading} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity cursor-pointer border-0 disabled:opacity-50">{loading ? "Saving..." : "Save Changes"}</button>
                         </div>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {deleteTarget && (
