@@ -1,0 +1,136 @@
+/* ---------- Wrapper: light grey strip like BookMyShow ---------- */
+.common-banner-carousel {
+    width: 100%;
+    background: #f2f2f2;
+    padding: 14px 0;
+    overflow: hidden;
+}
+
+.common-banner-carousel .swiper {
+    width: 100%;
+    overflow: visible;
+}
+
+/* ---------- Slides: active one ~80% wide, neighbours peek ---------- */
+.common-banner-carousel .swiper-slide {
+    width: 80%;
+    max-width: 1600px;
+    height: var(--banner-h);
+}
+
+.common-banner-carousel .banner-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ddd;
+}
+
+.common-banner-carousel .banner-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+}
+
+/* ---------- Arrows: dark tabs stuck to the screen edges ---------- */
+.common-banner-carousel .swiper-button-prev,
+.common-banner-carousel .swiper-button-next {
+    top: 50%;
+    width: 50px;
+    height: 56px;
+    margin-top: -28px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    transition: background 0.2s ease;
+}
+
+.common-banner-carousel .swiper-button-prev {
+    left: 0;
+    border-radius: 0 8px 8px 0;
+}
+
+.common-banner-carousel .swiper-button-next {
+    right: 0;
+    border-radius: 8px 0 0 8px;
+}
+
+.common-banner-carousel .swiper-button-prev:hover,
+.common-banner-carousel .swiper-button-next:hover {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+/* Swiper v8–v11 icon font */
+.common-banner-carousel .swiper-button-prev::after,
+.common-banner-carousel .swiper-button-next::after {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* Swiper v12 SVG icon */
+.common-banner-carousel .swiper-button-prev svg,
+.common-banner-carousel .swiper-button-next svg {
+    width: 12px;
+    height: 20px;
+}
+
+/* ---------- Dots: small white dots inside the active banner ---------- */
+.common-banner-carousel .swiper-pagination {
+    bottom: 16px !important;
+}
+
+.common-banner-carousel .swiper-pagination-bullet {
+    width: 8px;
+    height: 8px;
+    margin: 0 4px !important;
+    background: #fff;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+}
+
+.common-banner-carousel .swiper-pagination-bullet-active {
+    opacity: 1;
+}
+
+/* ---------- Tablet: keep the banner's aspect ratio ---------- */
+@media (max-width: 1024px) {
+    .common-banner-carousel .swiper-slide {
+        width: 86%;
+        height: auto;
+        aspect-ratio: 1550 / 370;
+    }
+}
+
+/* ---------- Mobile: wider slide, no arrows (swipe instead) ---------- */
+@media (max-width: 640px) {
+    .common-banner-carousel {
+        padding: 10px 0;
+    }
+
+    .common-banner-carousel .swiper-slide {
+        width: 92%;
+        aspect-ratio: 16 / 7;
+    }
+
+    .common-banner-carousel .swiper-button-prev,
+    .common-banner-carousel .swiper-button-next {
+        display: none;
+    }
+
+    .common-banner-carousel .swiper-pagination {
+        bottom: 8px !important;
+    }
+
+    .common-banner-carousel .swiper-pagination-bullet {
+        width: 6px;
+        height: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .common-banner-carousel .swiper-wrapper {
+        transition-duration: 0ms !important;
+    }
+}

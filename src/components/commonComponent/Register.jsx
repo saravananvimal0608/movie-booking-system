@@ -191,7 +191,7 @@ const Register = ({ adminMode = false, variant = "page", onSuccess }) => {
     }
 
     return (
-        <div className="min-h-[calc(100vh-64px)] flex items-center justify-center bg-[var(--color-primary-bg)] px-6 py-8">
+        <div className="min-h-screen flex items-center justify-center bg-[var(--color-primary-bg)] px-6 py-8">
             {card}
         </div>
     );

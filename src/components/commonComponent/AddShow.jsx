@@ -17,11 +17,10 @@ const defaultForm = {
     showDate: "", startTime: "", endTime: ""
 };
 
-// end time = start + movie duration + 15 min interval (wraps past midnight)
 const calcEndTime = (start, durationMin) => {
     if (!start || !durationMin) return "";
     const [h, m] = start.split(":").map(Number);
-    const total = (h * 60 + m + durationMin + 15) % (24 * 60);
+    const total = (h * 60 + m + durationMin) % (24 * 60);
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 

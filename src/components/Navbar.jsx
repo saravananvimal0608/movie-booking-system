@@ -1,33 +1,42 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
-import { MdLocalMovies } from "react-icons/md";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  MdSearch,
+  MdLocationOn,
+  MdKeyboardArrowDown,
+  MdPerson,
+} from "react-icons/md";
 import { getRole } from "../common/getRole";
+import { useCity } from "../context/CityContext";
+import toast from "react-hot-toast";
 
-const navLinkClass = ({ isActive }) =>
-  `text-sm font-medium transition-colors duration-200 ${isActive
-    ? "text-[var(--color-primary)]"
-    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
-  }`;
 
 const Navbar = () => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const { city, changeCity, changeByLocation } = useCity();
+
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) return toast.error("Geolocation not supported");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { changeByLocation(pos.coords.latitude, pos.coords.longitude); setCityOpen(false); },
+      () => toast.error("Unable to get location")
+    );
+  };
+  const [search, setSearch] = useState("");
   const dropdownRef = useRef(null);
+  const cityRef = useRef(null);
 
   const token = localStorage.getItem("token");
   const firstName = localStorage.getItem("firstName");
   const role = getRole();
 
-
-  
-
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setDropdownOpen(false);
-      }
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setDropdownOpen(false);
+      if (cityRef.current && !cityRef.current.contains(e.target)) setCityOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -50,94 +59,62 @@ const Navbar = () => {
     navigate("/");
   };
 
+  const handleSearch = (e) => {
+    e.preventDefault();
+    // wire to a results page later
+  };
+
   const closeMenus = () => {
     setMenuOpen(false);
     setDropdownOpen(false);
+    setCityOpen(false);
   };
 
   const dropdownItemClass =
-    "block w-full px-4 py-3 text-left text-sm text-[var(--color-text)] hover:bg-[var(--color-secondary-bg)] transition-colors duration-200";
+    "block w-full px-4 py-3 text-left text-sm text-[var(--user-text-secondary)] no-underline hover:bg-[var(--user-bg)] transition-colors duration-200";
 
   return (
-    <nav className="sticky top-0 z-50 bg-[var(--color-header-bg)] border-b border-[var(--color-border)]">
-      <div className="max-w-7xl mx-auto h-16 px-6 flex items-center justify-between">
-        <Link
-          to="/"
-          onClick={closeMenus}
-          className="flex items-center gap-2 text-xl font-bold text-[var(--color-text)] no-underline"
-        >
-          <MdLocalMovies className="text-2xl text-[var(--color-primary)]" />
-          CineBook
+    <nav className="sticky top-0 z-50 bg-[var(--user-bg)] border-b border-[#E2D2BF] shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-4 h-16">
+
+        {/* Logo */}
+        <Link to="/" onClick={closeMenus} className="shrink-0 no-underline text-2xl font-bold tracking-tight">
+          <span className="text-[var(--user-text-secondary)]">cine</span>
+          <span className="text-[#F84464] italic">book</span>
         </Link>
 
-        <ul
-          className={`${menuOpen ? "flex" : "hidden"
-            } absolute md:static top-16 left-0 right-0 flex-col md:flex-row md:flex items-stretch md:items-center gap-0 md:gap-7 list-none m-0 p-0 bg-[var(--color-header-bg)] md:bg-transparent border-b border-[var(--color-border)] md:border-0`}
-        >
-          <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
-            <NavLink to="/" end onClick={closeMenus} className={navLinkClass}>
-              Home
-            </NavLink>
-          </li>
-          <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
-            <NavLink to="/movies" onClick={closeMenus} className={navLinkClass}>
-              Movies
-            </NavLink>
-          </li>
-          {token && (
-            <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
-              <NavLink to="/bookings" onClick={closeMenus} className={navLinkClass}>
-                Bookings
-              </NavLink>
-            </li>
-          )}
-          {role === "TheatreOwner" && (
-            <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
-              <NavLink to="/theatre" onClick={closeMenus} className={navLinkClass}>
-                Theatre
-              </NavLink>
-            </li>
-          )}
-          {role === "SUPER_ADMIN" && (
-            <li className="px-6 py-3.5 md:p-0 border-t border-[var(--color-border)] md:border-0">
-              <NavLink to="/admin" onClick={closeMenus} className={navLinkClass}>
-                Admin Dashboard
-              </NavLink>
-            </li>
-          )}
-        </ul>
+        {/* Search — desktop */}
+        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-auto">
+          <div className="relative w-full">
+            <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-[var(--user-text-secondary)]/60" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search for Movies, Events, Plays, Sports and Activities"
+              className="w-full pl-10 pr-4 py-2.5 rounded-md bg-white border-0 text-sm text-[var(--user-text-secondary)] placeholder-[var(--user-text-secondary)]/50 outline-none shadow-sm focus:ring-2 focus:ring-[#F84464]/40 transition-shadow"
+            />
+          </div>
+        </form>
 
-        <div className="flex items-center gap-4">
-          {token && firstName && (
-            <span className="hidden sm:block text-sm text-[var(--color-text-secondary)]">
-              Hi, {firstName}
-            </span>
-          )}
+        {/* Right side */}
+        <div className="flex items-center gap-3 sm:gap-5 ml-auto shrink-0">
 
+          {/* Profile */}
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={handleProfileClick}
-              aria-label="Profile"
-              className="flex items-center justify-center w-10 h-10 rounded-full border border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text)] cursor-pointer transition-colors duration-200 hover:border-[var(--color-primary)]"
+              className="flex items-center gap-2 bg-transparent border-0 cursor-pointer group"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+              <span className="w-9 h-9 rounded-full bg-[#E2D2BF] flex items-center justify-center text-[var(--user-text-secondary)] group-hover:bg-[#F84464]/20 transition-colors">
+                <MdPerson className="text-xl" />
+              </span>
+              <span className="hidden sm:block text-sm font-medium text-[var(--user-text-secondary)] group-hover:text-[#F84464] transition-colors">
+                Hi, {token && firstName ? firstName : "Guest"}
+              </span>
             </button>
 
             {token && dropdownOpen && (
-              <div className="absolute right-0 top-[calc(100%+10px)] w-44 bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-lg shadow-xl overflow-hidden">
+              <div className="absolute right-0 top-[calc(100%+10px)] w-44 bg-white border border-[#E2D2BF] rounded-lg shadow-xl overflow-hidden py-1">
                 <Link to="/profile" onClick={closeMenus} className={dropdownItemClass}>
                   My Profile
                 </Link>
@@ -164,15 +141,33 @@ const Navbar = () => {
             )}
           </div>
 
+          {/* Mobile menu toggle */}
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Menu"
-            className="md:hidden bg-transparent border-0 text-[var(--color-text)] text-xl cursor-pointer"
+            className="md:hidden bg-transparent border-0 text-[var(--user-text-secondary)] text-xl cursor-pointer"
           >
             {menuOpen ? "✕" : "☰"}
           </button>
         </div>
       </div>
+
+      {/* Search — mobile */}
+      {menuOpen && (
+        <div className="md:hidden px-4 pb-3">
+          <form onSubmit={handleSearch}>
+            <div className="relative w-full">
+              <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-[var(--user-text-secondary)]/60" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search for Movies, Events, Plays and Activities"
+                className="w-full pl-10 pr-4 py-2.5 rounded-md bg-white border-0 text-sm text-[var(--user-text-secondary)] placeholder-[var(--user-text-secondary)]/50 outline-none shadow-sm focus:ring-2 focus:ring-[#F84464]/40"
+              />
+            </div>
+          </form>
+        </div>
+      )}
     </nav>
   );
 };

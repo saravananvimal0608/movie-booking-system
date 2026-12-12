@@ -43,7 +43,7 @@ const ViewMovies = () => {
     const [theatres, setTheatres] = useState([]);
     const [page, setPage] = useState(1);
     const PER_PAGE = 10;
-    const role  = getRole()
+    const role = getRole()
 
 
     const fetchMovies = async () => {
@@ -182,59 +182,62 @@ const ViewMovies = () => {
                 </div>
             ) : (
                 <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
-                    {pageMovies.map(movie => (
-                        <div key={movie._id} className="group rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-card-bg)] hover:-translate-y-1 hover:shadow-2xl transition-all duration-200 flex flex-col">
-                            {/* Poster */}
-                            <div className="relative aspect-[2/3] overflow-hidden bg-[var(--color-secondary-bg)]">
-                                {movie.poster
-                                    ? <img src={movie.poster} alt={movie.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                                    : <div className="w-full h-full flex items-center justify-center"><MdMovieFilter className="text-5xl text-[var(--color-text-muted)]" /></div>
-                                }
-                                <span className={`absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded border ${statusStyle[movie.status]}`}>
-                                    {movie.status}
-                                </span>
-                                <span className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded bg-black/70 text-white border border-white/20">
-                                    {movie.rating}
-                                </span>
-                                {/* Hover actions */}
-                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                                    <button onClick={() => openEdit(movie)} className="p-2 rounded-full bg-blue-500/80 text-white border-0 cursor-pointer hover:bg-blue-500"><MdEdit /></button>
-                                    <button onClick={() => setDeleteTarget(movie._id)} className="p-2 rounded-full bg-red-500/80 text-white border-0 cursor-pointer hover:bg-red-500"><MdDelete /></button>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                        {pageMovies.map(movie => (
+                            <div key={movie._id} className="group rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-card-bg)] hover:-translate-y-1 hover:shadow-2xl transition-all duration-200 flex flex-col">
+                                {/* Poster */}
+                                <div className="relative aspect-[2/3] overflow-hidden bg-[var(--color-secondary-bg)]">
+                                    {movie.poster
+                                        ? <img src={movie.poster} alt={movie.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                        : <div className="w-full h-full flex items-center justify-center"><MdMovieFilter className="text-5xl text-[var(--color-text-muted)]" /></div>
+                                    }
+                                    <span className={`absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded border ${statusStyle[movie.status]}`}>
+                                        {movie.status}
+                                    </span>
+                                    <span className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded bg-black/70 text-white border border-white/20">
+                                        {movie.rating}
+                                    </span>
+                                    {/* Hover actions */}
+                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                                        <button onClick={() => openEdit(movie)} className="p-2 rounded-full bg-blue-500/80 text-white border-0 cursor-pointer hover:bg-blue-500"><MdEdit /></button>
+                                        <button onClick={() => setDeleteTarget(movie._id)} className="p-2 rounded-full bg-red-500/80 text-white border-0 cursor-pointer hover:bg-red-500"><MdDelete /></button>
+                                    </div>
                                 </div>
-                            </div>
 
-                            {/* Info */}
-                            <div className="p-3 flex flex-col gap-1.5 flex-1">
-                                <h3 className="text-sm font-bold text-[var(--color-text)] m-0 line-clamp-1">{movie.title}</h3>
-                                <p className="text-xs text-[var(--color-text-muted)] m-0">{formatDuration(movie.duration)}</p>
-                                <div className="flex flex-wrap gap-1">
-                                    {movie.genre?.slice(0, 2).map(g => (
-                                        <span key={g} className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20">{g}</span>
-                                    ))}
-                                </div>
-                                <p className="text-[10px] text-[var(--color-text-muted)] m-0">{movie.language?.join(", ")}</p>
-                                {movie.theatreNames?.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 mt-0.5">
-                                        {movie.theatreNames.map(t => (
-                                            <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-secondary-bg)] text-[var(--color-text-muted)] border border-[var(--color-border)] truncate max-w-full" title={t}>
-                                                🎭 {t}
-                                            </span>
+                                {/* Info */}
+                                <div className="p-3 flex flex-col gap-1.5 flex-1">
+                                    <h3 className="text-sm font-bold text-[var(--color-text)] m-0 line-clamp-1">{movie.title}</h3>
+                                    {movie.description && movie.description && (
+                                        <p className="text-[11px] text-[var(--color-text-muted)] m-0 line-clamp-2">{movie.description}</p>
+                                    )}
+                                    <p className="text-xs text-[var(--color-text-muted)] m-0">{formatDuration(movie.duration)}</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {movie.genre?.slice(0, 2).map(g => (
+                                            <span key={g} className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20">{g}</span>
                                         ))}
                                     </div>
-                                )}
+                                    <p className="text-[10px] text-[var(--color-text-muted)] m-0">{movie.language?.join(", ")}</p>
+                                    {movie.theatreNames?.length > 0 && (
+                                        <div className="flex flex-wrap gap-1 mt-0.5">
+                                            {movie.theatreNames.map(t => (
+                                                <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-secondary-bg)] text-[var(--color-text-muted)] border border-[var(--color-border)] truncate max-w-full" title={t}>
+                                                    🎭 {t}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    ))}
-                </div>
-                <Pagination
-                    page={safePage}
-                    totalPages={totalPages}
-                    onChange={setPage}
-                    total={movies.length}
-                    perPage={PER_PAGE}
-                    className="mt-5 rounded-xl border border-[var(--color-border)]"
-                />
+                        ))}
+                    </div>
+                    <Pagination
+                        page={safePage}
+                        totalPages={totalPages}
+                        onChange={setPage}
+                        total={movies.length}
+                        perPage={PER_PAGE}
+                        className="mt-5 rounded-xl border border-[var(--color-border)]"
+                    />
                 </>
             )}
 

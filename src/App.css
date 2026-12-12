@@ -10,6 +10,8 @@
   --color-secondary-bg: #1B2638;
   --color-card-bg: #263449;
   --color-header-bg: #0B1220;
+  --user-bg: #F3E7D9;
+  --user-bg-primary:#F2F5F9;
 
   /* Accents */
   --color-primary: #3B82F6;
@@ -19,6 +21,9 @@
   --color-text: #F8FAFC;
   --color-text-secondary: #94A3B8;
   --color-text-muted: #64748B;
+  --user-text-primary:#D8C7B5;
+  --user-text-secondary: #544349;
+--user-text-secondary: #544349;
 
   /* Borders */
   --color-border: #334155;
@@ -40,20 +45,27 @@ html {
 body {
   margin: 0;
   font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-  background-color: var(--color-primary-bg);
+  background-color: var(--user-bg-primary);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Dark background only for admin/theatre owner panels */
+.panel-layout {
+  background-color: var(--color-primary-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+}
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 /* Firefox */
 input[type="number"] {
-    -moz-appearance: textfield;
-    appearance: textfield;
+  -moz-appearance: textfield;
+  appearance: textfield;
 }

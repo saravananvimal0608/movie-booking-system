@@ -17,7 +17,10 @@ import {
   MdEventSeat,
   MdAccessTime,
   MdSchedule,
+  MdCollections,
 } from "react-icons/md";
+import { FaHome } from "react-icons/fa";
+
 
 export const MENU_ITEMS = {
   USER: [
@@ -39,6 +42,7 @@ export const MENU_ITEMS = {
     { label: "Add Show", path: "/theatre/addShow", icon: MdAccessTime },
     { label: "View Shows", path: "/theatre/viewShows", icon: MdSchedule },
     { label: "Bookings", path: "/theatre/bookings", icon: MdConfirmationNumber },
+    { label: "Home", path: "/", icon: FaHome },
   ],
   SUPER_ADMIN: [
     { label: "Dashboard", path: "/admin", icon: MdDashboard },
@@ -54,6 +58,8 @@ export const MENU_ITEMS = {
     { label: "View Movies", path: "/admin/movies", icon: MdVideoLibrary },
     { label: "Add Show", path: "/admin/addShow", icon: MdAccessTime },
     { label: "View Shows", path: "/admin/viewShows", icon: MdSchedule },
+    { label: "Banners", path: "/admin/banners", icon: MdCollections },
+    { label: "Home", path: "/", icon: FaHome },
   ],
 };
 

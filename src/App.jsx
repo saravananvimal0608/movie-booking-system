@@ -1,8 +1,10 @@
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { CityProvider } from './context/CityContext'
 import './App.css'
 import { Toaster } from 'react-hot-toast'
 import { ProtectedRoute } from './utils/protected'
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import TheatreDashboard from './components/theatreOwner/TheatreDashboard'
@@ -11,6 +13,7 @@ import AdminMain from './components/admin/AdminMain'
 import AdminDashboard from './components/admin/AdminDashboard'
 import AdminUsers from './components/admin/AdminUsers'
 import AdminTheatres from './components/admin/AdminTheatres'
+import AdminBanners from './components/admin/AdminBanners'
 import AddTheatre from './components/commonComponent/AddTheatre'
 import AddScreen from './components/commonComponent/AddScreen'
 import ViewTheatre from './components/commonComponent/ViewTheatre'
@@ -24,10 +27,14 @@ import AddShow from './components/commonComponent/AddShow'
 import ViewShows from './components/commonComponent/ViewShows'
 import Register from './components/commonComponent/Register'
 import NotFound from './pages/NotFound'
+import Movies from './components/userComponent/Movies'
+import AllTheatres from './components/userComponent/AllTheatres'
+import FilmDetail from './pages/FilmDetail'
+import Booking from './components/userComponent/Booking'
 
 const AppShell = () => {
   const { pathname } = useLocation()
-  const isPanelRoute = pathname.startsWith('/theatre') || pathname.startsWith('/admin')
+  const isPanelRoute = pathname.startsWith('/theatre') || pathname.startsWith('/admin') || pathname.startsWith('/login') || pathname.startsWith('/register')
 
   return (
     <>
@@ -37,8 +44,10 @@ const AppShell = () => {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-
-
+        <Route path="/movies" element={<Movies />} />
+        <Route path="/films/:id" element={<FilmDetail />} />
+        <Route path="/allTheatre" element={<AllTheatres />} />
+        <Route path="/booking" element={<Booking />} />
 
         {/* Theatre routes */}
         <Route
@@ -64,8 +73,6 @@ const AppShell = () => {
           <Route path="*" element={<NotFound />} />
         </Route>
 
-
-
         {/* Admin routes */}
         <Route
           path="/admin"
@@ -89,12 +96,14 @@ const AppShell = () => {
           <Route path="addMovie" element={<AddMovie />} />
           <Route path="addShow" element={<AddShow />} />
           <Route path="viewShows" element={<ViewShows />} />
+          <Route path="banners" element={<AdminBanners />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* Catch-all */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      {!isPanelRoute && <Footer />}
     </>
   )
 }
@@ -102,9 +111,10 @@ const AppShell = () => {
 function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <CityProvider>
+        <AppShell />
+      </CityProvider>
     </BrowserRouter>
-
   )
 }
 

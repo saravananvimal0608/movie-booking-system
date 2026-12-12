@@ -1,22 +1,110 @@
-import { Link } from "react-router-dom";
-import { MdLocalMovies } from "react-icons/md";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { commonApi } from "../common/instance";
+import { extractMoviesFromShows } from "../utils/showMovies";
+import CommonBannerCarousel from "../components/commonComponent/CommonBannerCarousel";
+import MovieSlider from "../components/commonComponent/MovieSlider";
+import UpcomingSlider from "../components/commonComponent/UpcomingSlider";
+import TodayShows from "../components/commonComponent/TodayShows";
+import TheatreShowcase from "../components/commonComponent/TheatreShowcase";
+import GenreExplore from "../components/commonComponent/GenreExplore";
+import cinebookBanner from "../assets/images/cinebook-banner.svg"
 
 const Home = () => {
+  const navigate = useNavigate();
+  const [banners, setBanners] = useState([]);
+  const [nowShowing, setNowShowing] = useState([]);
+  const [upcoming, setUpcoming] = useState([]);
+
+  // fetch banner
+  useEffect(() => {
+    commonApi({ endpoint: "banner/all" })
+      .then(res => {
+        const data = res.data.data || [];
+        const imgs = data.flatMap(b =>
+          (b.images || []).map((image, i) => ({ id: `${b._id}-${i}`, image, title: "Banner", link: b.link || undefined }))
+        );
+        if (imgs.length) { setBanners(imgs); return; }
+        return commonApi({ endpoint: "movie/all" }).then(res => {
+          setBanners(
+            (res.data.data || [])
+              .filter(m => m.banner)
+              .map(m => ({ id: m._id, image: m.banner, title: m.title, link: "/movies" }))
+          );
+        });
+      })
+      .catch(() => { });
+  }, []);
+
+  // fetch active shows → show only movies that have showtimes
+  useEffect(() => {
+    commonApi({ endpoint: "show/allUsersShows" })
+      .then(res => {
+        const movies = extractMoviesFromShows(res.data.data || []).filter(m => m.status !== "INACTIVE");
+        setNowShowing(movies.filter(m => m.status === "RELEASED"));
+        setUpcoming(movies.filter(m => m.status === "UPCOMING"));
+
+        setBanners(prev => {
+          if (prev.length) return prev;
+          return movies
+            .filter(m => m.banner)
+            .map(m => ({ id: m._id, image: m.banner, title: m.title, link: "/movies" }));
+        });
+      })
+      .catch(() => { });
+  }, []);
+
+  const handleMovieClick = (movie) => {
+    navigate(`/films/${movie._id}`);
+  };
+
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[var(--color-primary-bg)] flex flex-col items-center justify-center px-6 py-16 text-center">
-      <MdLocalMovies className="text-6xl text-[var(--color-primary)] mb-6" />
-      <h1 className="m-0 text-4xl md:text-5xl font-bold text-[var(--color-text)]">
-        Welcome to <span className="text-[var(--color-primary)]">CineBook</span>
-      </h1>
-      <p className="mt-4 mb-8 max-w-md text-base md:text-lg text-[var(--color-text-secondary)]">
-        Browse the latest movies and book your favourite seats in just a few clicks.
-      </p>
-      <Link
-        to="/movies"
-        className="px-8 py-3.5 rounded-lg bg-[var(--color-primary)] text-white text-base font-semibold no-underline transition-all duration-200 hover:brightness-110 shadow-lg"
-      >
-        Browse Movies
-      </Link>
+    <div className="min-h-[calc(100vh-64px)] bg-[var(--user-bg-primary)]">
+
+      {/* Banner carousel */}
+      <div className="max-w-10xl mx-auto px-2 sm:px-4 pt-6">
+        <CommonBannerCarousel
+          banners={banners}
+          autoplay
+          autoplayDelay={3000}
+          loop
+          showNavigation
+          showPagination
+          height="370px"
+        />
+      </div>
+
+      {/* Movie sliders + banner — centered container */}
+      <div className="max-w-7xl mx-auto px-8 sm:px-10 py-10 flex flex-col gap-10">
+        <MovieSlider
+          title="Now Showing"
+          seeAllLink="/movies?type=RELEASED"
+          movies={nowShowing}
+          onMovieClick={handleMovieClick}
+        />
+
+
+
+        {/* Upcoming movies */}
+        <UpcomingSlider
+          title="Upcoming Movies"
+          seeAllLink="/movies?type=UPCOMING"
+          movies={upcoming}
+          onMovieClick={handleMovieClick}
+        />
+
+        {/* Browse by Genre */}
+        <GenreExplore />
+
+        {/* Book Now — today's shows */}
+        <TodayShows onBookClick={(show) => navigate(`/movies/${show.movieId?._id}`)} />
+          
+        <div className="w-full">
+          <img src={cinebookBanner} className="w-full h-auto rounded-xl object-cover" />
+        </div>
+        {/* Theatres Near You */}
+        {/* <TheatreShowcase /> */}
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { commonApi } from "../../common/instance";
 import { getRole } from "../../common/getRole";
@@ -35,6 +35,14 @@ const ViewSeats = () => {
     const [selectedScreen, setSelectedScreen] = useState(null);
     const [seats, setSeats] = useState([]);
     const [loadingSeats, setLoadingSeats] = useState(false);
+    const seatsSectionRef = useRef(null);
+
+    /* ── scroll to seats after a screen is picked ── */
+    useEffect(() => {
+        if (selectedScreen && seatsSectionRef.current) {
+            seatsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }, [selectedScreen]);
 
     // filters
     const [search, setSearch] = useState("");
@@ -237,7 +245,7 @@ const ViewSeats = () => {
 
             {/* Step 3 — Seats table */}
             {selectedScreen && (
-                <div className="mt-6 flex flex-col gap-4">
+                <div ref={seatsSectionRef} className="mt-6 flex flex-col gap-4 scroll-mt-8">
 
                     {/* Header */}
                     <div className="flex items-center justify-between flex-wrap gap-3">

@@ -6,7 +6,7 @@ import { Outlet } from 'react-router-dom'
 const TheatreOwnerMain = () => {
     return (
 
-        <div className="flex items-start min-h-screen bg-[var(--color-primary-bg)]">
+        <div className="panel-layout flex items-start min-h-screen">
             <SideBar />
 
             <div className="flex-1 min-w-0 flex flex-col">

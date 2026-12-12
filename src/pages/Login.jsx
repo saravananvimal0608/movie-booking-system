@@ -60,7 +60,7 @@ const Login = () => {
     "w-full px-3.5 py-3 rounded-lg bg-[var(--color-primary-bg)] border border-[var(--color-border)] text-base text-[var(--color-text)] placeholder-[var(--color-text-muted)] outline-none focus:border-[var(--color-primary)] transition-colors duration-200";
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center bg-[var(--color-primary-bg)] px-6 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-primary-bg)] px-6 py-8">
       <div className="w-full max-w-4xl grid md:grid-cols-[1fr_1.2fr] rounded-2xl overflow-hidden border border-[var(--color-border)] shadow-2xl bg-[var(--color-secondary-bg)]">
 
         {/* Brand panel */}
@@ -120,7 +120,7 @@ const Login = () => {
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 p-0 text-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer transition-colors"
               >
-                {showPassword ? <MdVisibilityOff /> : <MdVisibility />}
+                {showPassword ? <MdVisibility /> : <MdVisibilityOff />}
               </button>
             </div>
             <button
@@ -132,7 +132,7 @@ const Login = () => {
             </button>
           </form>
 
-        {/* OTP verification step — disabled for testing
+          {/* OTP verification step — disabled for testing
         ) : (
           <form onSubmit={verifyOtp} className="flex flex-col gap-2.5">
             <label htmlFor="otp" className="text-sm text-[var(--color-text-secondary)]">

@@ -26,7 +26,7 @@ const AddMovie = () => {
     const [form, setForm] = useState(defaultForm);
     const [genres, setGenres] = useState([]);
     const [languages, setLanguages] = useState([]);
-    const [cast, setCast] = useState([{ name: "", role: "" }]);
+    const [cast, setCast] = useState([{ name: "", role: "", image: null, imagePreview: null }]);
     const [poster, setPoster] = useState(null);
     const [banner, setBanner] = useState(null);
     const [posterPreview, setPosterPreview] = useState(null);
@@ -40,6 +40,7 @@ const AddMovie = () => {
     useEffect(() => () => {
         if (posterPreview) URL.revokeObjectURL(posterPreview);
         if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+        cast.forEach(c => { if (c.imagePreview) URL.revokeObjectURL(c.imagePreview); });
     }, [posterPreview, bannerPreview]);
 
     const handleChange = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
@@ -48,8 +49,13 @@ const AddMovie = () => {
     const toggleLanguage = (l) => setLanguages(p => p.includes(l) ? p.filter(x => x !== l) : [...p, l]);
 
     const updateCast = (i, field, val) => setCast(p => p.map((c, idx) => idx === i ? { ...c, [field]: val } : c));
-    const addCast = () => setCast(p => [...p, { name: "", role: "" }]);
+    const addCast = () => setCast(p => [...p, { name: "", role: "", image: null, imagePreview: null }]);
     const removeCast = (i) => setCast(p => p.filter((_, idx) => idx !== i));
+    const handleCastImage = (i, file) => {
+        if (!file) return;
+        const preview = URL.createObjectURL(file);
+        setCast(p => p.map((c, idx) => idx === i ? { ...c, image: file, imagePreview: preview } : c));
+    };
 
 
     const getAllTheatre = async () => {
@@ -89,9 +95,10 @@ const AddMovie = () => {
         Object.entries(form).forEach(([k, v]) => formData.append(k, v));
         formData.append("genre", JSON.stringify(genres));
         formData.append("language", JSON.stringify(languages));
-        formData.append("cast", JSON.stringify(cast.filter(c => c.name)));
+        formData.append("cast", JSON.stringify(cast.filter(c => c.name).map(({ name, role }) => ({ name, role }))));
         formData.append("poster", poster);
         if (banner) formData.append("banner", banner);
+        cast.filter(c => c.name).forEach(c => formData.append("castImages", c.image || new Blob([])));
         formData.append("theatreId", theatreId);
         if (isSuperAdmin) {
             const owner = theatres.find(t => t._id === theatreId)?.userId;
@@ -102,7 +109,7 @@ const AddMovie = () => {
         try {
             await commonApi({ method: "POST", endpoint: "movie/add", data: formData });
             toast.success("Movie added successfully");
-            navigate(-1);
+            navigate(getRole() === "SUPER_ADMIN" ? "/admin/movies" : "/theatre/movies");
         } catch (err) {
             toast.error(err?.response?.data?.message || "Failed to add movie");
         } finally {
@@ -283,9 +290,17 @@ const AddMovie = () => {
                                 <MdAdd /> Add Cast
                             </button>
                         </div>
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-3">
                             {cast.map((c, i) => (
-                                <div key={i} className="flex gap-2 items-center">
+                                <div key={i} className="flex gap-3 items-center">
+                                    {/* Actor image */}
+                                    <label className="shrink-0 w-12 h-12 rounded-full overflow-hidden border-2 border-dashed border-[var(--color-border)] cursor-pointer hover:border-[var(--color-primary)] transition-colors bg-[var(--color-primary-bg)] flex items-center justify-center">
+                                        {c.imagePreview
+                                            ? <img src={c.imagePreview} alt="actor" className="w-full h-full object-cover" />
+                                            : <MdAdd className="text-[var(--color-text-muted)] text-lg" />
+                                        }
+                                        <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/avif" onChange={e => handleCastImage(i, e.target.files[0])} className="hidden" />
+                                    </label>
                                     <input value={c.name} onChange={e => updateCast(i, "name", e.target.value)} placeholder="Actor name" className={`${inputClass} flex-1`} />
                                     <input value={c.role} onChange={e => updateCast(i, "role", e.target.value)} placeholder="Role (optional)" className={`${inputClass} flex-1`} />
                                     {cast.length > 1 && (
