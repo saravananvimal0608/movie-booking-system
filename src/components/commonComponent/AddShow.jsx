@@ -14,7 +14,7 @@ const labelClass = "block mb-1.5 text-sm font-medium text-[var(--color-text-seco
 
 const defaultForm = {
     theatreId: "", screenId: "", movieId: "",
-    showDate: "", startTime: "", endTime: ""
+    showDate: "", showEndDate: "", startTime: "", endTime: ""
 };
 
 const calcEndTime = (start, durationMin) => {
@@ -91,7 +91,16 @@ const AddShow = () => {
         }
         if (name === "movieId") {
             const movie = movies.find(m => m._id === value);
-            setForm(p => ({ ...p, movieId: value, endTime: p.startTime && movie?.duration ? calcEndTime(p.startTime, movie.duration) : p.endTime }));
+            setForm(p => {
+                const release = movie?.releaseDate ? movie.releaseDate.split("T")[0] : "";
+                return {
+                    ...p,
+                    movieId: value,
+                    // clear a show date that falls before the movie's release date
+                    showDate: release && p.showDate && p.showDate < release ? "" : p.showDate,
+                    endTime: p.startTime && movie?.duration ? calcEndTime(p.startTime, movie.duration) : p.endTime
+                };
+            });
             return;
         }
         setForm(p => ({ ...p, [name]: value }));
@@ -99,14 +108,24 @@ const AddShow = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const { theatreId, screenId, movieId, showDate, startTime, endTime, } = form;
+        const { theatreId, screenId, movieId, showDate, showEndDate, startTime, endTime, } = form;
 
         if (!theatreId || !screenId || !movieId || !showDate || !startTime || !endTime) {
             toast.error("All fields are required");
             return;
         }
+        if (showEndDate && showEndDate < showDate) {
+            toast.error("End date cannot be before the show date");
+            return;
+        }
         if (endTime === startTime) {
             toast.error("End time cannot be the same as start time");
+            return;
+        }
+        const movie = movies.find(m => m._id === movieId);
+        const release = movie?.releaseDate ? movie.releaseDate.split("T")[0] : "";
+        if (release && showDate < release) {
+            toast.error(`Show date cannot be before the movie's release date (${release})`);
             return;
         }
         setLoading(true);
@@ -116,7 +135,8 @@ const AddShow = () => {
                 endpoint: "show/add",
                 data: {
                     theatreId, screenId, movieId, showDate,
-                    startTime, endTime
+                    startTime, endTime,
+                    ...(showEndDate && { endDate: showEndDate })
                 }
             });
             toast.success("Show timing added successfully");
@@ -129,6 +149,9 @@ const AddShow = () => {
     };
 
     const today = new Date().toISOString().split("T")[0];
+    const selectedMovie = movies.find(m => m._id === form.movieId);
+    const movieRelease = selectedMovie?.releaseDate ? selectedMovie.releaseDate.split("T")[0] : "";
+    const minShowDate = movieRelease > today ? movieRelease : today;
 
     return (
         <div>
@@ -169,16 +192,40 @@ const AddShow = () => {
                     />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                        <label className={labelClass}>Show Date *</label>
+                        <label className={labelClass}>Start Date *</label>
                         <DatePicker
                             value={form.showDate}
-                            onChange={v => setForm(p => ({ ...p, showDate: v }))}
-                            min={today}
-                            placeholder="Select date"
+                            onChange={v => setForm(p => ({
+                                ...p,
+                                showDate: v,
+                                showEndDate: p.showEndDate && p.showEndDate < v ? "" : p.showEndDate
+                            }))}
+                            min={minShowDate}
+                            placeholder="Select start date"
                         />
+                        {movieRelease > today && (
+                            <p className="m-0 mt-1.5 text-xs text-[var(--color-warning)]">Movie releases on {movieRelease}</p>
+                        )}
                     </div>
+                    <div>
+                        <label className={labelClass}>End Date <span className="text-[var(--color-text-muted)] font-normal">(optional — repeats the show daily)</span></label>
+                        <DatePicker
+                            value={form.showEndDate}
+                            onChange={v => setForm(p => ({ ...p, showEndDate: v }))}
+                            min={form.showDate || minShowDate}
+                            placeholder="Same as start date"
+                        />
+                        {form.showDate && form.showEndDate && (
+                            <p className="m-0 mt-1.5 text-xs text-[var(--color-text-muted)]">
+                                Show will be created for every date {form.showDate} → {form.showEndDate}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
                         <label className={labelClass}>Start Time *</label>
                         <TimePicker

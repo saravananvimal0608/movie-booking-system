@@ -33,6 +33,8 @@ const ViewMovies = () => {
     const [filterGenre, setFilterGenre] = useState("");
     const [filterStatus, setFilterStatus] = useState("");
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [selected, setSelected] = useState(new Set());
+    const [bulkDeleting, setBulkDeleting] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [editForm, setEditForm] = useState({});
     const [editGenres, setEditGenres] = useState([]);
@@ -85,6 +87,29 @@ const ViewMovies = () => {
             toast.error(err?.response?.data?.message || "Failed to delete movie");
         } finally {
             setDeleteTarget(null);
+        }
+    };
+
+    const toggleSelect = (id) => setSelected(prev => {
+        const next = new Set(prev);
+        next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+    });
+
+    const toggleSelectAll = () =>
+        setSelected(selected.size === pageMovies.length ? new Set() : new Set(pageMovies.map(m => m._id)));
+
+    const handleBulkDelete = async () => {
+        setBulkDeleting(true);
+        try {
+            await commonApi({ method: "DELETE", endpoint: "movie/deleteMany", data: { ids: [...selected] } });
+            toast.success(`${selected.size} movie(s) deleted`);
+            setMovies(p => p.filter(m => !selected.has(m._id)));
+            setSelected(new Set());
+        } catch (err) {
+            toast.error(err?.response?.data?.message || "Failed to delete movies");
+        } finally {
+            setBulkDeleting(false);
         }
     };
 
@@ -174,6 +199,18 @@ const ViewMovies = () => {
                 )}
             </div>
 
+            {/* Bulk delete bar */}
+            {selected.size > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-red-500/10 border border-red-500/30">
+                    <span className="text-sm text-red-400 font-medium">{selected.size} movie{selected.size > 1 ? "s" : ""} selected</span>
+                    <button
+                        onClick={() => setDeleteTarget("bulk")}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 text-white text-sm font-semibold border-0 cursor-pointer hover:bg-red-600">
+                        <MdDelete /> Delete Selected
+                    </button>
+                </div>
+            )}
+
             {/* Movie Grid */}
             {loading ? <Loader /> : movies.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-3 text-[var(--color-text-muted)]">
@@ -182,6 +219,13 @@ const ViewMovies = () => {
                 </div>
             ) : (
                 <>
+                    {/* Select all */}
+                    <div className="flex items-center gap-2 mb-2">
+                        <input type="checkbox" checked={selected.size === pageMovies.length && pageMovies.length > 0}
+                            onChange={toggleSelectAll}
+                            className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer" />
+                        <span className="text-xs text-[var(--color-text-muted)]">Select all on this page</span>
+                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                         {pageMovies.map(movie => (
                             <div key={movie._id} className="group rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-card-bg)] hover:-translate-y-1 hover:shadow-2xl transition-all duration-200 flex flex-col">
@@ -197,6 +241,14 @@ const ViewMovies = () => {
                                     <span className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded bg-black/70 text-white border border-white/20">
                                         {movie.rating}
                                     </span>
+                                    {/* Checkbox */}
+                                    <input
+                                        type="checkbox"
+                                        checked={selected.has(movie._id)}
+                                        onChange={() => toggleSelect(movie._id)}
+                                        onClick={e => e.stopPropagation()}
+                                        className="absolute bottom-2 left-2 w-4 h-4 accent-[var(--color-primary)] cursor-pointer z-10"
+                                    />
                                     {/* Hover actions */}
                                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                                         <button onClick={() => openEdit(movie)} className="p-2 rounded-full bg-blue-500/80 text-white border-0 cursor-pointer hover:bg-blue-500"><MdEdit /></button>
@@ -390,8 +442,11 @@ const ViewMovies = () => {
 
             {deleteTarget && (
                 <ConfirmModal
-                    message="Are you sure you want to delete this movie? This action cannot be undone."
-                    onConfirm={handleDelete}
+                    message={deleteTarget === "bulk"
+                        ? `Are you sure you want to delete ${selected.size} movie(s)? This action cannot be undone.`
+                        : "Are you sure you want to delete this movie? This action cannot be undone."
+                    }
+                    onConfirm={deleteTarget === "bulk" ? handleBulkDelete : handleDelete}
                     onCancel={() => setDeleteTarget(null)}
                 />
             )}

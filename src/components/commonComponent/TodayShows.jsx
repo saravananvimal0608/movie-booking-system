@@ -25,7 +25,13 @@ const TodayShows = ({ onBookClick }) => {
         const today = new Date().toISOString().split("T")[0];
         commonApi({ endpoint: "show/allUsersShows", params: { showDate: today } })
             .then(res => {
-                const shows = res.data.data || [];
+                // drop shows whose start time has already passed
+                const now = new Date();
+                const nowMins = now.getHours() * 60 + now.getMinutes();
+                const shows = (res.data.data || []).filter(show => {
+                    const [h, m] = (show.startTime || "0:0").split(":").map(Number);
+                    return h * 60 + m > nowMins;
+                });
 
                 // group by movieId
                 const map = {};

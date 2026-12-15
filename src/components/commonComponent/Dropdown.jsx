@@ -16,19 +16,17 @@ import { MdKeyboardArrowDown, MdCheck } from "react-icons/md";
 const Dropdown = ({ value, onChange, options = [], placeholder = "Select...", className = "", disabled = false }) => {
     const [open, setOpen] = useState(false);
     const [pos, setPos] = useState(null);
+    const [search, setSearch] = useState("");
     const ref = useRef(null);
     const btnRef = useRef(null);
     const menuRef = useRef(null);
+    const searchRef = useRef(null);
 
     const selected = options.find(o => o.value === value);
-
-    // if only one real option exists (excluding "" placeholder), select it automatically
-    const realOptions = options.filter(o => o.value !== "");
-    useEffect(() => {
-        if (realOptions.length === 1 && value !== realOptions[0].value) {
-            onChange(realOptions[0].value);
-        }
-    }, [options, value]);
+    const showSearch = options.length > 1;
+    const filteredOptions = showSearch && search.trim()
+        ? options.filter(o => o.label.toLowerCase().includes(search.trim().toLowerCase()))
+        : options;
 
     useEffect(() => {
         const handler = (e) => {
@@ -38,6 +36,11 @@ const Dropdown = ({ value, onChange, options = [], placeholder = "Select...", cl
         document.addEventListener("mousedown", handler);
         return () => document.removeEventListener("mousedown", handler);
     }, []);
+
+    useEffect(() => {
+        if (open && searchRef.current) setTimeout(() => searchRef.current?.focus(), 0);
+        if (!open) setSearch("");
+    }, [open]);
 
     // menu is portaled to body with fixed position — escapes overflow clipping in modals
     useEffect(() => {
@@ -73,7 +76,7 @@ const Dropdown = ({ value, onChange, options = [], placeholder = "Select...", cl
         setPos(p => ({ ...p, top }));
     }, [open, pos]);
 
-    const pick = (val) => { onChange(val); setOpen(false); };
+    const pick = (val) => { onChange(val); setOpen(false); setSearch(""); };
 
     return (
         <div ref={ref} className={`relative ${className}`}>
@@ -100,11 +103,23 @@ const Dropdown = ({ value, onChange, options = [], placeholder = "Select...", cl
                 <ul
                     ref={menuRef}
                     style={{ top: pos.top ?? -9999, left: pos.left, width: pos.width, visibility: pos.top === undefined ? "hidden" : "visible" }}
-                    className="fixed z-[100] max-h-56 overflow-y-auto sidebar-scroll m-0 p-1 list-none rounded-xl bg-[var(--color-card-bg)] border border-[var(--color-border)] shadow-2xl"
+                    className="fixed z-[100] max-h-72 overflow-y-auto sidebar-scroll m-0 p-1 list-none rounded-xl bg-[var(--color-card-bg)] border border-[var(--color-border)] shadow-2xl"
                 >
-                    {options.length === 0 ? (
-                        <li className="px-3 py-2 text-xs text-[var(--color-text-muted)] text-center">No options</li>
-                    ) : options.map(opt => (
+                    {showSearch && (
+                        <li className="px-2 pt-2 pb-1 sticky top-0 bg-[var(--color-card-bg)] z-10">
+                            <input
+                                ref={searchRef}
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                                onMouseDown={e => e.stopPropagation()}
+                                placeholder="Search..."
+                                className="w-full px-3 py-1.5 rounded-lg text-xs bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-primary)] placeholder-[var(--color-text-muted)]"
+                            />
+                        </li>
+                    )}
+                    {filteredOptions.length === 0 ? (
+                        <li className="px-3 py-2 text-xs text-[var(--color-text-muted)] text-center">No results</li>
+                    ) : filteredOptions.map(opt => (
                         <li
                             key={opt.value}
                             onMouseDown={(e) => { e.preventDefault(); pick(opt.value); }}

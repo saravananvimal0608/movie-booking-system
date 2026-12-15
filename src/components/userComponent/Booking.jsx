@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { commonApi } from "../../common/instance";
-import { MdLocationOn, MdAccessTime } from "react-icons/md";
+import { MdLocationOn, MdAccessTime, MdArrowBack } from "react-icons/md";
+import { useScrollToTop } from "../../hooks/useScrollToTop";
 
 const fmt12 = (t) => {
     if (!t) return "";
@@ -34,7 +35,9 @@ const groupByTheatre = (shows) => {
 
 const Booking = () => {
     const { state } = useLocation();
+    const navigate = useNavigate();
     const movieName = state?.movieName;
+    useScrollToTop();
 
     const days = getNext7Days();
     const [selectedDate, setSelectedDate] = useState(days[0].value);
@@ -67,7 +70,16 @@ const Booking = () => {
 
             {/* Movie meta header */}
             <div className="bg-white px-4 sm:px-10 py-5 border-b border-gray-200">
-                <h1 className="m-0 text-2xl font-bold text-gray-900 capitalize">{movieName}</h1>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="bg-transparent border-0 text-2xl text-gray-600 hover:text-gray-900 cursor-pointer p-0"
+                        aria-label="Go back"
+                    >
+                        <MdArrowBack />
+                    </button>
+                    <h1 className="m-0 text-2xl font-bold text-gray-900 capitalize">{movieName}</h1>
+                </div>
                 <div className="flex flex-wrap gap-2 mt-2">
                     {duration && (
                         <span className="flex items-center gap-1 text-xs border border-gray-300 rounded-full px-3 py-1 text-gray-500">

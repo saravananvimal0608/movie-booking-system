@@ -11,5 +11,12 @@ export const extractMoviesFromShows = (shows = []) => {
             map[m._id].theatreNames.push(name);
         }
     });
-    return Object.values(map);
+    // Deduplicate by title (case-insensitive) — keep first occurrence
+    const seen = new Set();
+    return Object.values(map).filter(m => {
+        const key = m.title?.toLowerCase().trim();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 };

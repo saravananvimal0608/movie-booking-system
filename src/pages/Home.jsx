@@ -41,6 +41,7 @@ const Home = () => {
     commonApi({ endpoint: "show/allUsersShows" })
       .then(res => {
         const movies = extractMoviesFromShows(res.data.data || []).filter(m => m.status !== "INACTIVE");
+
         setNowShowing(movies.filter(m => m.status === "RELEASED"));
         setUpcoming(movies.filter(m => m.status === "UPCOMING"));
 
@@ -77,7 +78,7 @@ const Home = () => {
       {/* Movie sliders + banner — centered container */}
       <div className="max-w-7xl mx-auto px-8 sm:px-10 py-10 flex flex-col gap-10">
         <MovieSlider
-          title="Now Showing"
+          title="Trending Now"
           seeAllLink="/movies?type=RELEASED"
           movies={nowShowing}
           onMovieClick={handleMovieClick}
@@ -97,7 +98,7 @@ const Home = () => {
 
 
         {/* Book Now — today's shows */}
-        <TodayShows onBookClick={(show) => navigate(`/movies/${show.movieId?._id}`)} />
+        <TodayShows onBookClick={(show) => navigate(`/booking`, { state: { movieName: show.movieId?.title } })} />
 
         <div className="w-full">
           <img src={cinebookBanner} className="w-full h-auto rounded-xl object-cover" />

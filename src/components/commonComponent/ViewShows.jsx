@@ -49,6 +49,8 @@ const ViewShows = () => {
     const [editScreens, setEditScreens] = useState([]);
     const [editLoading, setEditLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [selected, setSelected] = useState(new Set());
+    const [bulkDeleting, setBulkDeleting] = useState(false);
 
     const fetchShows = async () => {
         setLoading(true);
@@ -161,6 +163,27 @@ const ViewShows = () => {
         } finally { setDeleteTarget(null); }
     };
 
+    const toggleSelect = (id) => setSelected(prev => {
+        const next = new Set(prev);
+        next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+    });
+
+    const toggleSelectAll = () =>
+        setSelected(selected.size === filtered.length ? new Set() : new Set(filtered.map(s => s._id)));
+
+    const handleBulkDelete = async () => {
+        setBulkDeleting(true);
+        try {
+            await commonApi({ method: "DELETE", endpoint: "show/deleteMany", data: { ids: [...selected] } });
+            toast.success(`${selected.size} show(s) deleted`);
+            setShows(p => p.filter(s => !selected.has(s._id)));
+            setSelected(new Set());
+        } catch (err) {
+            toast.error(err?.response?.data?.message || "Failed to delete shows");
+        } finally { setBulkDeleting(false); }
+    };
+
     const hasFilters = search || filterTheatre || filterStatus || filterDate;
 
     const filtered = shows.filter(s => {
@@ -228,6 +251,18 @@ const ViewShows = () => {
                 </span>
             </div>
 
+            {/* Bulk delete bar */}
+            {selected.size > 0 && (
+                <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-red-500/10 border border-red-500/30">
+                    <span className="text-sm text-red-400 font-medium">{selected.size} show{selected.size > 1 ? "s" : ""} selected</span>
+                    <button
+                        onClick={() => setDeleteTarget("bulk")}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 text-white text-sm font-semibold border-0 cursor-pointer hover:bg-red-600">
+                        <MdDelete /> Delete Selected
+                    </button>
+                </div>
+            )}
+
             {/* Table */}
             {loading ? <Loader /> : filtered.length === 0 ? (
                 <EmptyState icon={MdSchedule} title="No Shows Found" message="There are no show timings yet. Add a show to get started." />
@@ -236,6 +271,12 @@ const ViewShows = () => {
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-b border-[var(--color-border)] bg-[var(--color-secondary-bg)]">
+                                <th className="px-5 py-3.5">
+                                    <input type="checkbox"
+                                        checked={selected.size === filtered.length && filtered.length > 0}
+                                        onChange={toggleSelectAll}
+                                        className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer" />
+                                </th>
                                 {["Theatre", "Screen", "Movie", "Date", "Timing", "Status", "Actions"].map((h, i) => (
                                     <th key={h} className={`px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] ${i === 6 ? "text-right" : "text-left"}`}>
                                         {h}
@@ -247,6 +288,12 @@ const ViewShows = () => {
                             {filtered.map((show, idx) => (
                                 <tr key={show._id}
                                     className={`border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-secondary-bg)]/60 transition-colors ${idx % 2 === 0 ? "" : "bg-[var(--color-primary-bg)]/30"}`}>
+                                    <td className="px-5 py-4">
+                                        <input type="checkbox"
+                                            checked={selected.has(show._id)}
+                                            onChange={() => toggleSelect(show._id)}
+                                            className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer" />
+                                    </td>
                                     <td className="px-5 py-4">
                                         <span className="font-medium text-[var(--color-text)] capitalize">{show.theatreId?.theatreName || "—"}</span>
                                     </td>
@@ -358,8 +405,11 @@ const ViewShows = () => {
 
             {deleteTarget && (
                 <ConfirmModal
-                    message="Are you sure you want to delete this show timing?"
-                    onConfirm={handleDelete}
+                    message={deleteTarget === "bulk"
+                        ? `Are you sure you want to delete ${selected.size} show(s)? This action cannot be undone.`
+                        : "Are you sure you want to delete this show timing?"
+                    }
+                    onConfirm={deleteTarget === "bulk" ? handleBulkDelete : handleDelete}
                     onCancel={() => setDeleteTarget(null)}
                 />
             )}
