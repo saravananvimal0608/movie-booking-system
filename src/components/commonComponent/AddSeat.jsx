@@ -1,11 +1,12 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { commonApi } from "../../common/instance";
 import Title from "./Title";
 import TheatreGrid from "./TheatreGrid";
 import Loader from "./Loader";
 import EmptyState from "./EmptyState";
 import Modal from "./Modal";
-import { MdTv, MdClose, MdAdd, MdDelete, MdChair } from "react-icons/md";
+import Pagination from "./Pagination";
+import { MdTv, MdClose, MdAdd, MdDelete, MdChair, MdSearch } from "react-icons/md";
 import toast from "react-hot-toast";
 import Dropdown from "./Dropdown";
 
@@ -40,16 +41,43 @@ const AddSeat = () => {
     const [seatTypes, setSeatTypes]         = useState([defaultSegment()]);
     const [reversedRowName, setReversedRowName] = useState(false);
 
-    /* ── Step 1: pick theatre → fetch screens ── */
-    const openTheatre = async (t) => {
-        setSelectedTheatre(t);
-        setSelectedScreen(null);
+    // server-side search + pagination for screens
+    const SCREENS_PER_PAGE = 6;
+    const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+
+    useEffect(() => {
+        const t = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 350);
+        return () => clearTimeout(t);
+    }, [search]);
+
+    const fetchScreens = async (t, p = page, s = debouncedSearch) => {
         setLoadingScreens(true);
         try {
-            const res = await commonApi({ endpoint: `screen/getScreensByTheatreId/${t._id}` });
-            setScreens(res.data.data);
+            const res = await commonApi({
+                endpoint: `screen/getScreensByTheatreId/${t._id}`,
+                params: { search: s || undefined, page: p, limit: SCREENS_PER_PAGE }
+            });
+            setScreens(res.data.data || []);
+            setTotal(res.data.total ?? 0);
+            setTotalPages(res.data.totalPages || 1);
         } catch (err) { console.log(err); }
         finally { setLoadingScreens(false); }
+    };
+
+    useEffect(() => {
+        if (selectedTheatre && !selectedScreen) fetchScreens(selectedTheatre);
+    }, [page, debouncedSearch]);
+
+    /* ── Step 1: pick theatre → fetch screens ── */
+    const openTheatre = (t) => {
+        setSelectedTheatre(t);
+        setSelectedScreen(null);
+        setSearch(""); setDebouncedSearch(""); setPage(1);
+        fetchScreens(t, 1, "");
     };
 
     const openScreen = (s) => {
@@ -158,8 +186,19 @@ const AddSeat = () => {
                             <button onClick={() => setSelectedTheatre(null)} className="bg-transparent border-0 text-xl text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"><MdClose /></button>
                         </div>
 
+                        {/* Search */}
+                        <div className="relative">
+                            <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                            <input
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                                placeholder="Search screens..."
+                                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] outline-none focus:border-[var(--color-primary)]"
+                            />
+                        </div>
+
                         {loadingScreens ? <Loader size="sm" /> : screens.length === 0 ? (
-                            <EmptyState icon={MdTv} title="No Screens Found" message="Add screens to this theatre first." />
+                            <EmptyState icon={MdTv} title="No Screens Found" message={debouncedSearch ? `No screens match "${debouncedSearch}".` : "Add screens to this theatre first."} />
                         ) : (
                             <div className="flex flex-col gap-2">
                                 {screens.map(s => (
@@ -180,6 +219,15 @@ const AddSeat = () => {
                                 ))}
                             </div>
                         )}
+
+                        <Pagination
+                            page={page}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                            total={total}
+                            perPage={SCREENS_PER_PAGE}
+                            className="rounded-lg border border-[var(--color-border)]"
+                        />
                     </div>
                 </Modal>
             )}

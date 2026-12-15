@@ -26,7 +26,7 @@ export const MENU_ITEMS = {
   USER: [
     { label: "Dashboard", path: "/", icon: MdDashboard },
     { label: "Movies", path: "/movies", icon: MdLocalMovies },
-    { label: "My Bookings", path: "/bookings", icon: MdConfirmationNumber },
+    { label: "My Bookings", path: "/my-bookings", icon: MdConfirmationNumber },
     { label: "Profile", path: "/profile", icon: MdPerson },
   ],
   TheatreOwner: [

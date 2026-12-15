@@ -44,7 +44,7 @@ const Footer = () => {
                         <Link to="/movies"  className={linkClass}>Movies</Link>
                         <Link to="/login"   className={linkClass}>Sign In</Link>
                         <Link to="/register" className={linkClass}>Register</Link>
-                        <Link to="/bookings" className={linkClass}>My Bookings</Link>
+                        <Link to="/my-bookings" className={linkClass}>My Bookings</Link>
                     </div>
 
                     {/* Movies */}

@@ -158,7 +158,7 @@ const FilmDetail = () => {
 
                         {/* {released && ( */}
                             <button
-                                onClick={() => navigate(`/booking/${id}`)}
+                                onClick={() => navigate(`/booking`, { state: { movieName: movie.title } })}
                                 className="mt-3 w-[270px] py-4 rounded-lg bg-[#F84464] hover:bg-[#dc354f] text-white text-lg font-semibold border-0 cursor-pointer"
                             >
                                 Book tickets

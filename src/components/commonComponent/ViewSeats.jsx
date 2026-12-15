@@ -8,6 +8,7 @@ import Loader from "./Loader";
 import ConfirmModal from "./ConfirmModal";
 import Modal from "./Modal";
 import Dropdown from "./Dropdown";
+import Pagination from "./Pagination";
 import toast from "react-hot-toast";
 import {
     MdTv, MdClose, MdEdit, MdDelete, MdChair,
@@ -62,53 +63,94 @@ const ViewSeats = () => {
     const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
     const [bulkLoading, setBulkLoading] = useState(false);
 
-    /* ── fetch screens ── */
-    const openTheatre = async (t) => {
-        setSelectedTheatre(t);
-        setSelectedScreen(null);
-        setSeats([]);
-        setSelected(new Set());
+    /* ── fetch screens (server search + pagination) ── */
+    const SCREENS_PER_PAGE = 6;
+    const [screenSearch, setScreenSearch] = useState("");
+    const [debouncedScreenSearch, setDebouncedScreenSearch] = useState("");
+    const [screenPage, setScreenPage] = useState(1);
+    const [screensTotal, setScreensTotal] = useState(0);
+    const [screensTotalPages, setScreensTotalPages] = useState(1);
+
+    useEffect(() => {
+        const t = setTimeout(() => { setDebouncedScreenSearch(screenSearch); setScreenPage(1); }, 350);
+        return () => clearTimeout(t);
+    }, [screenSearch]);
+
+    const fetchScreens = async (t, p = screenPage, s = debouncedScreenSearch) => {
         setLoadingScreens(true);
         try {
-            const res = await commonApi({ endpoint: `screen/getScreensByTheatreId/${t._id}` });
-            setScreens(res.data.data);
+            const res = await commonApi({
+                endpoint: `screen/getScreensByTheatreId/${t._id}`,
+                params: { search: s || undefined, page: p, limit: SCREENS_PER_PAGE }
+            });
+            setScreens(res.data.data || []);
+            setScreensTotal(res.data.total ?? 0);
+            setScreensTotalPages(res.data.totalPages || 1);
         } catch (err) { console.log(err); }
         finally { setLoadingScreens(false); }
     };
 
-    /* ── fetch seats ── */
-    const fetchSeats = async (screen) => {
+    useEffect(() => {
+        if (selectedTheatre && !selectedScreen) fetchScreens(selectedTheatre);
+    }, [screenPage, debouncedScreenSearch]);
+
+    const openTheatre = (t) => {
+        setSelectedTheatre(t);
+        setSelectedScreen(null);
+        setSeats([]);
+        setSelected(new Set());
+        setScreenSearch(""); setDebouncedScreenSearch(""); setScreenPage(1);
+        fetchScreens(t, 1, "");
+    };
+
+    /* ── fetch seats (server search + filters + pagination) ── */
+    const SEATS_PER_PAGE = 50;
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+
+    useEffect(() => {
+        const t = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 350);
+        return () => clearTimeout(t);
+    }, [search]);
+
+    const fetchSeats = async () => {
+        if (!selectedScreen) return;
         setLoadingSeats(true);
         setSelected(new Set());
         try {
-            const res = await commonApi({ endpoint: `seat/screen/${screen._id}` });
-            setSeats(res.data.data);
+            const res = await commonApi({
+                endpoint: `seat/screen/${selectedScreen._id}`,
+                params: {
+                    search: debouncedSearch || undefined,
+                    seatType: filterType || undefined,
+                    isActive: filterActive || undefined,
+                    page,
+                    limit: SEATS_PER_PAGE
+                }
+            });
+            setSeats(res.data.data || []);
+            setTotal(res.data.total ?? 0);
+            setTotalPages(res.data.totalPages || 1);
         } catch (err) { console.log(err); }
         finally { setLoadingSeats(false); }
     };
 
+    useEffect(() => { fetchSeats(); }, [selectedScreen, page, debouncedSearch, filterType, filterActive]);
+
     const openScreen = (s) => {
         setSelectedScreen(s);
-        setSearch(""); setFilterType(""); setFilterActive("");
+        setSearch(""); setDebouncedSearch("");
+        setFilterType(""); setFilterActive("");
+        setPage(1);
         setEditId(null);
-        fetchSeats(s);
     };
 
-    /* ── filtered seats ── */
-    const filtered = useMemo(() => seats.filter(s => {
-        const matchSearch = search
-            ? s.seatLabel.toLowerCase().includes(search.toLowerCase()) ||
-            s.rowName.toLowerCase().includes(search.toLowerCase())
-            : true;
-        const matchType = filterType ? s.seatType === filterType : true;
-        const matchActive = filterActive !== "" ? s.isActive === (filterActive === "true") : true;
-        return matchSearch && matchType && matchActive;
-    }), [seats, search, filterType, filterActive]);
-
-    /* ── grouped by row ── */
+    /* ── grouped by row (server already filters/paginates) ── */
     const grouped = useMemo(() => {
         const map = {};
-        for (const s of filtered) {
+        for (const s of seats) {
             if (!map[s.rowName]) map[s.rowName] = [];
             map[s.rowName].push(s);
         }
@@ -116,7 +158,7 @@ const ViewSeats = () => {
             row,
             seats: map[row].sort((a, b) => a.seatNumber - b.seatNumber)
         }));
-    }, [filtered]);
+    }, [seats]);
 
     /* ── checkbox helpers ── */
     const toggleOne = (id) => {
@@ -165,8 +207,7 @@ const ViewSeats = () => {
     const handleDelete = async () => {
         try {
             await commonApi({ method: "DELETE", endpoint: `seat/delete/${deleteTarget}` });
-            setSeats(p => p.filter(s => s._id !== deleteTarget));
-            setSelected(prev => { const next = new Set(prev); next.delete(deleteTarget); return next; });
+            fetchSeats();
             toast.success("Seat deleted");
         } catch (err) {
             toast.error(err?.response?.data?.message || "Failed to delete seat");
@@ -179,9 +220,8 @@ const ViewSeats = () => {
         try {
             const seatIds = [...selected];
             await commonApi({ method: "DELETE", endpoint: "seat/deleteMany", data: { seatIds } });
-            setSeats(p => p.filter(s => !selected.has(s._id)));
             toast.success(`${seatIds.length} seat(s) deleted`);
-            setSelected(new Set());
+            fetchSeats();
         } catch (err) {
             toast.error(err?.response?.data?.message || "Failed to delete seats");
         } finally {
@@ -221,8 +261,22 @@ const ViewSeats = () => {
                             </div>
                             <button onClick={() => setSelectedTheatre(null)} className="bg-transparent border-0 text-xl text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"><MdClose /></button>
                         </div>
+
+                        {/* Search */}
+                        <div className="relative">
+                            <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                            <input
+                                value={screenSearch}
+                                onChange={e => setScreenSearch(e.target.value)}
+                                placeholder="Search screens..."
+                                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[var(--color-secondary-bg)] border border-[var(--color-border)] text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] outline-none focus:border-[var(--color-primary)]"
+                            />
+                        </div>
+
                         {loadingScreens ? <Loader size="sm" /> : screens.length === 0 ? (
-                            <p className="text-sm text-[var(--color-text-muted)] text-center py-4">No screens found.</p>
+                            <p className="text-sm text-[var(--color-text-muted)] text-center py-4">
+                                {debouncedScreenSearch ? `No screens match "${debouncedScreenSearch}".` : "No screens found."}
+                            </p>
                         ) : (
                             <div className="flex flex-col gap-2">
                                 {screens.map(s => (
@@ -239,6 +293,15 @@ const ViewSeats = () => {
                                 ))}
                             </div>
                         )}
+
+                        <Pagination
+                            page={screenPage}
+                            totalPages={screensTotalPages}
+                            onChange={setScreenPage}
+                            total={screensTotal}
+                            perPage={SCREENS_PER_PAGE}
+                            className="rounded-lg border border-[var(--color-border)]"
+                        />
                     </div>
                 </Modal>
             )}
@@ -254,7 +317,7 @@ const ViewSeats = () => {
                                 {selectedTheatre.theatreName} — {selectedScreen.screenName}
                             </h2>
                             <p className="text-xs text-[var(--color-text-muted)] m-0">
-                                {seats.length} seats · {selectedScreen.totalRows} rows · {selectedScreen.totalColumns} cols
+                                {total} seats · {selectedScreen.totalRows} rows · {selectedScreen.totalColumns} cols
                             </p>
                         </div>
                         <div className="flex gap-2">
@@ -278,14 +341,14 @@ const ViewSeats = () => {
                         </div>
                         <Dropdown
                             value={filterType}
-                            onChange={setFilterType}
+                            onChange={v => { setFilterType(v); setPage(1); }}
                             options={[{ label: "All Types", value: "" }, ...SEAT_TYPES.map(t => ({ label: t, value: t }))]}
                             placeholder="All Types"
                             className="min-w-[130px]"
                         />
                         <Dropdown
                             value={filterActive}
-                            onChange={setFilterActive}
+                            onChange={v => { setFilterActive(v); setPage(1); }}
                             options={[{ label: "All Status", value: "" }, { label: "Active", value: "true" }, { label: "Inactive", value: "false" }]}
                             placeholder="All Status"
                             className="min-w-[130px]"
@@ -448,6 +511,16 @@ const ViewSeats = () => {
                             })}
                         </div>
                     )}
+
+                    {/* Pagination */}
+                    <Pagination
+                        page={page}
+                        totalPages={totalPages}
+                        onChange={setPage}
+                        total={total}
+                        perPage={SEATS_PER_PAGE}
+                        className="rounded-xl border border-[var(--color-border)]"
+                    />
                 </div>
             )}
 

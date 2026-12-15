@@ -115,10 +115,7 @@ const Navbar = () => {
 
             {token && dropdownOpen && (
               <div className="absolute right-0 top-[calc(100%+10px)] w-44 bg-white border border-[#E2D2BF] rounded-lg shadow-xl overflow-hidden py-1">
-                <Link to="/profile" onClick={closeMenus} className={dropdownItemClass}>
-                  My Profile
-                </Link>
-                <Link to="/bookings" onClick={closeMenus} className={dropdownItemClass}>
+                <Link to="/my-bookings" onClick={closeMenus} className={dropdownItemClass}>
                   My Bookings
                 </Link>
                 {role === "TheatreOwner" && (

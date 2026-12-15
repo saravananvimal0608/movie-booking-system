@@ -82,7 +82,8 @@ const Home = () => {
           movies={nowShowing}
           onMovieClick={handleMovieClick}
         />
-
+        {/* Browse by Genre */}
+        <GenreExplore />
 
 
         {/* Upcoming movies */}
@@ -93,12 +94,11 @@ const Home = () => {
           onMovieClick={handleMovieClick}
         />
 
-        {/* Browse by Genre */}
-        <GenreExplore />
+
 
         {/* Book Now — today's shows */}
         <TodayShows onBookClick={(show) => navigate(`/movies/${show.movieId?._id}`)} />
-          
+
         <div className="w-full">
           <img src={cinebookBanner} className="w-full h-auto rounded-xl object-cover" />
         </div>

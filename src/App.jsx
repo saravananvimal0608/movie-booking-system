@@ -31,10 +31,13 @@ import Movies from './components/userComponent/Movies'
 import AllTheatres from './components/userComponent/AllTheatres'
 import FilmDetail from './pages/FilmDetail'
 import Booking from './components/userComponent/Booking'
+import SeatSelection from './components/userComponent/SeatSelection'
+import MyBookings from './components/userComponent/MyBookings'
+import BookingConfirmation from './components/userComponent/BookingConfirmation'
 
 const AppShell = () => {
   const { pathname } = useLocation()
-  const isPanelRoute = pathname.startsWith('/theatre') || pathname.startsWith('/admin') || pathname.startsWith('/login') || pathname.startsWith('/register')
+  const isPanelRoute = pathname.startsWith('/theatre') || pathname.startsWith('/admin') || pathname.startsWith('/login') || pathname.startsWith('/register') || pathname.startsWith('/seatSelection') || pathname.startsWith('/booking-confirmation')
 
   return (
     <>
@@ -48,6 +51,9 @@ const AppShell = () => {
         <Route path="/films/:id" element={<FilmDetail />} />
         <Route path="/allTheatre" element={<AllTheatres />} />
         <Route path="/booking" element={<Booking />} />
+        <Route path="/seatSelection" element={<SeatSelection />} />
+        <Route path="/my-bookings" element={<MyBookings />} />
+        <Route path="/booking-confirmation/:bookingId" element={<BookingConfirmation />} />
 
         {/* Theatre routes */}
         <Route
