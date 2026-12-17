@@ -220,7 +220,7 @@ const SeatSelection = () => {
         setLockExpiry({});
     }, [showId]);
 
-    // ── Razorpay payment ─────────────────────────────────────────────────────
+    // ── Confirm booking ──────────────────────────────────────────────────────
     const handleProceed = async () => {
         if (!selected.size || bookingInProgress.current) return;
         bookingInProgress.current = true;
@@ -229,51 +229,15 @@ const SeatSelection = () => {
         try {
             const res = await commonApi({
                 method: "POST",
-                endpoint: "booking/initiate",
+                endpoint: "booking/confirm",
                 data: { showId, seatIds: [...selected].map(id => id.toString()) }
             });
-
-            const { razorpayOrder, bookingId, totalAmount } = res.data;
-
-            const options = {
-                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                amount: totalAmount * 100,
-                currency: "INR",
-                order_id: razorpayOrder.id,
-                name: "CineBook",
-                description: `${movieName} — ${showTime}`,
-                handler: async (response) => {
-                    try {
-                        await commonApi({
-                            method: "POST",
-                            endpoint: "booking/verify",
-                            data: { ...response, bookingId }
-                        });
-                        // Locks are now permanently confirmed — no need to unlock
-                        toast.success("Booking confirmed!");
-                        navigate("/my-bookings");
-                    } catch {
-                        toast.error("Payment verification failed. Your seats have been released.");
-                        releaseAllLocks();
-                        bookingInProgress.current = false;
-                        setBooking(false);
-                    }
-                },
-                modal: {
-                    ondismiss: () => {
-                        // User closed the Razorpay modal without paying
-                        toast("Payment cancelled. Your seats have been released.", { icon: "ℹ️" });
-                        releaseAllLocks();
-                        bookingInProgress.current = false;
-                        setBooking(false);
-                    }
-                },
-                theme: { color: "#F84464" }
-            };
-
-            new window.Razorpay(options).open();
+            toast.success("Booking confirmed!");
+            navigate(`/booking-confirmation/${res.data.data._id}`, {
+                state: { booking: res.data.data, movieName, theatreName, showTime, showDate }
+            });
         } catch (err) {
-            toast.error(err?.response?.data?.message || "Failed to initiate payment.");
+            toast.error(err?.response?.data?.message || "Booking failed. Please try again.");
             releaseAllLocks();
             bookingInProgress.current = false;
             setBooking(false);
@@ -437,7 +401,7 @@ const SeatSelection = () => {
                         disabled={booking}
                         className="px-6 py-2.5 rounded-lg bg-[#F84464] hover:bg-[#e03050] text-white font-semibold text-sm transition-colors cursor-pointer border-0 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                        {booking ? "Processing..." : "Proceed to Pay"}
+                        {booking ? "Booking..." : "Book Tickets"}
                     </button>
                 </div>
             )}
